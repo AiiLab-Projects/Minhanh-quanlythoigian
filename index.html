@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f7f2" />
+    <title>Chậm lại — Quản lý thời gian mạng xã hội</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="style.css" />
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="Chậm lại, trang chủ">
+          <span class="brand-mark" aria-hidden="true">◒</span>
+          <span>chậm<span class="brand-light">lại</span></span>
+        </a>
+        <p class="sidebar-label">KHÔNG GIAN CỦA BẠN</p>
+        <nav class="navigation" aria-label="Điều hướng chính">
+          <a class="nav-link active" href="#overview"><span aria-hidden="true">▦</span> Tổng quan</a>
+          <a class="nav-link" href="#tracking"><span aria-hidden="true">◷</span> Ghi thời gian</a>
+          <a class="nav-link" href="#focus"><span aria-hidden="true">◎</span> Tập trung</a>
+        </nav>
+        <div class="sidebar-note">
+          <span class="note-icon" aria-hidden="true">✳</span>
+          <p>Không cần hoàn hảo.<br /><strong>Chỉ cần tốt hơn hôm qua.</strong></p>
+        </div>
+        <div class="sidebar-footer"><span class="status-dot"></span> Dữ liệu lưu trên thiết bị của bạn</div>
+      </aside>
+
+      <main class="main-content" id="overview">
+        <header class="topbar">
+          <div class="mobile-brand"><span class="brand-mark" aria-hidden="true">◒</span> chậmlại</div>
+          <span class="today-label" id="today-label"></span>
+          <button class="avatar" type="button" aria-label="Bạn">M</button>
+        </header>
+
+        <section class="welcome">
+          <div>
+            <p class="eyebrow">MỖI NGÀY MỘT CHÚT</p>
+            <h1>Lấy lại thời gian<br class="mobile-break" /> của bạn.</h1>
+            <p class="welcome-copy">Dùng mạng xã hội có chủ đích, để còn nhiều thời gian cho điều bạn yêu thích.</p>
+          </div>
+          <div class="welcome-art" aria-hidden="true">
+            <div class="sun"></div><div class="plant plant-one"></div><div class="plant plant-two"></div>
+            <div class="book"></div><div class="mug"></div>
+          </div>
+        </section>
+
+        <section class="stats-grid" aria-label="Thống kê hôm nay">
+          <article class="card usage-card">
+            <div class="card-heading">
+              <div><p class="card-label">THỜI GIAN HÔM NAY</p><p class="card-subtitle">Bạn đã dành cho mạng xã hội</p></div>
+              <span class="card-icon purple" aria-hidden="true">◷</span>
+            </div>
+            <div class="usage-number"><strong id="today-usage">0</strong><span>phút</span></div>
+            <div class="progress-track" role="progressbar" aria-label="Mức sử dụng so với giới hạn" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="progress-fill" id="usage-progress"></div>
+            </div>
+            <p class="progress-caption" id="goal-caption"></p>
+          </article>
+
+          <article class="card goal-card">
+            <div class="card-heading">
+              <div><p class="card-label">MỤC TIÊU MỖI NGÀY</p><p class="card-subtitle">Giới hạn thời gian sử dụng</p></div>
+              <span class="card-icon green" aria-hidden="true">✳</span>
+            </div>
+            <form class="goal-form" id="goal-form">
+              <label class="sr-only" for="goal-input">Giới hạn thời gian mỗi ngày, tính bằng phút</label>
+              <input id="goal-input" type="number" min="15" max="1440" step="5" required />
+              <span>phút / ngày</span>
+              <button type="submit" class="text-button">Lưu</button>
+            </form>
+            <p class="hint">Bắt đầu với mục tiêu phù hợp với bạn.</p>
+          </article>
+        </section>
+
+        <section class="content-grid">
+          <article class="card chart-card">
+            <div class="section-heading">
+              <div><p class="card-label">NHÌN LẠI</p><h2>7 ngày vừa qua</h2></div>
+              <span class="chart-unit">phút / ngày</span>
+            </div>
+            <div class="chart" id="weekly-chart" aria-label="Biểu đồ thời gian dùng mạng xã hội trong 7 ngày"></div>
+            <div class="chart-footer"><span class="legend-dot"></span> Thời gian sử dụng</div>
+          </article>
+
+          <article class="card tip-card">
+            <span class="tip-spark" aria-hidden="true">✦</span>
+            <p class="card-label">GỢI Ý NHẸ NHÀNG</p>
+            <h2 id="tip-title">Bắt đầu từ một khoảng nghỉ nhỏ</h2>
+            <p id="tip-copy">Thử đặt điện thoại xuống trong 10 phút và để tâm trí được nghỉ ngơi.</p>
+            <button type="button" class="tip-button" id="new-tip">Gợi ý khác <span aria-hidden="true">↗</span></button>
+          </article>
+        </section>
+
+        <section class="bottom-grid">
+          <article class="card log-card" id="tracking">
+            <div class="section-heading">
+              <div><p class="card-label">THEO DÕI THÓI QUEN</p><h2>Ghi thời gian sử dụng</h2></div>
+              <span class="section-icon" aria-hidden="true">＋</span>
+            </div>
+            <p class="section-description">Thêm thời gian bạn đã dùng ứng dụng hôm nay.</p>
+            <form id="usage-form" class="usage-form">
+              <label>
+                <span>Ứng dụng</span>
+                <select id="platform" required>
+                  <option value="TikTok">TikTok</option>
+                  <option value="Facebook">Facebook</option>
+                  <option value="Instagram">Instagram</option>
+                  <option value="YouTube">YouTube</option>
+                  <option value="X">X</option>
+                  <option value="Khác">Khác</option>
+                </select>
+              </label>
+              <label>
+                <span>Số phút</span>
+                <input id="minutes" type="number" min="1" max="1440" placeholder="Ví dụ: 20" required />
+              </label>
+              <button class="primary-button" type="submit">Thêm thời gian <span aria-hidden="true">＋</span></button>
+            </form>
+            <div class="entry-list" id="entry-list" aria-live="polite"></div>
+          </article>
+
+          <article class="card focus-card" id="focus">
+            <div class="section-heading">
+              <div><p class="card-label">KHOẢNG THỜI GIAN CỦA BẠN</p><h2>Phiên tập trung</h2></div>
+              <span class="section-icon focus-icon" aria-hidden="true">◎</span>
+            </div>
+            <p class="section-description">Tạm rời mạng xã hội và dành thời gian cho việc quan trọng.</p>
+            <div class="timer" id="timer" aria-live="off">25:00</div>
+            <div class="timer-controls">
+              <button type="button" class="primary-button timer-start" id="timer-toggle">Bắt đầu tập trung <span aria-hidden="true">→</span></button>
+              <button type="button" class="reset-button" id="timer-reset" aria-label="Đặt lại đồng hồ">↺</button>
+            </div>
+            <p class="timer-note" id="timer-note">Một phiên ngắn — một bước tiến dài.</p>
+          </article>
+        </section>
+
+        <footer class="page-footer">Hãy tử tế với bản thân trên hành trình thay đổi thói quen. <span>♥</span></footer>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </main>
+    </div>
+  </body>
+</html>
