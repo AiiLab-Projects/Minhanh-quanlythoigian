@@ -1,6 +1,6 @@
 # Chậmlại — Quản lý thời gian mạng xã hội
 
-Ứng dụng web nhỏ giúp bạn theo dõi thời gian sử dụng mạng xã hội, tự đặt giới hạn phù hợp và dành các khoảng thời gian ngắn để tập trung.
+Ứng dụng web nhỏ giúp bạn theo dõi thời gian sử dụng mạng xã hội, quản lý danh sách việc cần làm và dành các khoảng thời gian ngắn để tập trung.
 
 ## Chạy ứng dụng
 
@@ -9,10 +9,11 @@ Mở `index.html` bằng trình duyệt hiện đại. Không cần cài đặt 
 ## Tính năng
 
 - Ghi và xóa thời gian sử dụng theo từng ứng dụng trong ngày.
-- Đặt giới hạn sử dụng hằng ngày; xem tiến độ so với mục tiêu.
-- Biểu đồ thời gian sử dụng trong 7 ngày gần nhất.
+- Thêm và xóa công việc kèm ghi chú trong danh sách; dữ liệu được lưu cục bộ.
+- Chọn trạng thái công việc: chưa thực hiện, đang thực hiện hoặc xong; hành động tương ứng được cập nhật theo trạng thái.
+- Xem tổng hợp số công việc đã xong và chưa xong.
+- Chọn chu kỳ nhắc công việc chưa hoàn thành (15 phút, 30 phút, 1 giờ, 2 giờ hoặc 4 giờ); chỉ nhắc khi trang đang hiển thị và được sử dụng.
 - Đồng hồ đếm ngược 25 phút để bắt đầu một phiên tập trung.
-- Gợi ý nhỏ giúp xây dựng thói quen sử dụng mạng xã hội lành mạnh hơn.
 - Dữ liệu được lưu cục bộ trong trình duyệt bằng `localStorage`, không gửi lên máy chủ.
 
 ## Lưu ý

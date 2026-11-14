@@ -1,12 +1,29 @@
 const STORAGE_KEY = "cham-lai-data-v1";
 const DEFAULT_GOAL = 120;
 const DEFAULT_TIMER_SECONDS = 25 * 60;
+const DEFAULT_REMINDER_INTERVAL_MINUTES = 60;
+const REMINDER_INTERVAL_OPTIONS = [15, 30, 60, 120, 240];
+const TASK_STATUS_LABELS = {
+  "not-started": "Chưa thực hiện",
+  "in-progress": "Đang thực hiện",
+  complete: "Xong",
+};
+const DEFAULT_TASKS = [
+  { id: "math-homework", title: "Học Toán", description: "Làm bài tập trang 25.", status: "not-started" },
+  { id: "literature", title: "Học Văn", description: "Soạn bài Ngữ văn.", status: "not-started" },
+  { id: "english-vocabulary", title: "Học tiếng Anh", description: "Học 20 từ vựng.", status: "not-started" },
+  { id: "tidy-room", title: "Dọn phòng", description: "Sắp xếp bàn học.", status: "not-started" },
+  { id: "exercise", title: "Tập thể dục", description: "Chạy bộ 15 phút.", status: "not-started" },
+  { id: "reading", title: "Đọc sách", description: "Đọc 10 trang sách.", status: "not-started" },
+  { id: "homework", title: "Làm bài tập về nhà", description: "", status: "not-started" },
+];
 
 const $ = (selector) => document.querySelector(selector);
 const todayKey = getDateKey(new Date());
 let timerSeconds = DEFAULT_TIMER_SECONDS;
 let timerInterval = null;
 let toastTimeout = null;
+let reminderTimeout = null;
 
 function getDateKey(date) {
   const year = date.getFullYear();
@@ -19,24 +36,53 @@ function loadData() {
   try {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     const goal = Number(saved.goal);
+    const reminderIntervalMinutes = Number(saved.reminderIntervalMinutes);
+    const tasks = Array.isArray(saved.tasks)
+      ? saved.tasks
+        .filter((task) => task && typeof task.id === "string" && typeof task.title === "string")
+        .map((task) => ({
+          id: task.id,
+          title: task.title,
+          description: typeof task.description === "string" ? task.description : "",
+          status: Object.prototype.hasOwnProperty.call(TASK_STATUS_LABELS, task.status)
+            ? task.status
+            : task.completed === true ? "complete" : "not-started",
+          reminderAt: Number.isFinite(task.reminderAt) ? task.reminderAt : null,
+        }))
+      : DEFAULT_TASKS.map((task) => ({ ...task }));
     return {
       goal: Number.isFinite(goal) && goal >= 15 && goal <= 1440 ? goal : DEFAULT_GOAL,
+      reminderIntervalMinutes: REMINDER_INTERVAL_OPTIONS.includes(reminderIntervalMinutes)
+        ? reminderIntervalMinutes
+        : DEFAULT_REMINDER_INTERVAL_MINUTES,
       records: saved.records && typeof saved.records === "object" ? saved.records : {},
+      tasks,
     };
   } catch (error) {
     console.error("Không thể đọc dữ liệu đã lưu:", error);
-    return { goal: DEFAULT_GOAL, records: {} };
+    return {
+      goal: DEFAULT_GOAL,
+      reminderIntervalMinutes: DEFAULT_REMINDER_INTERVAL_MINUTES,
+      records: {},
+      tasks: DEFAULT_TASKS.map((task) => ({ ...task })),
+    };
   }
 }
 
 let data = loadData();
 
+function getReminderIntervalMs() {
+  return data.reminderIntervalMinutes * 60 * 1000;
+}
+
 function saveData() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+    return true;
   } catch (error) {
     console.error("Không thể lưu dữ liệu:", error);
     showToast("Không thể lưu dữ liệu trên thiết bị này.");
+    return false;
   }
 }
 
@@ -45,33 +91,8 @@ function getTodayEntries() {
   return Array.isArray(entries) ? entries : [];
 }
 
-function getTotal(entries) {
-  return entries.reduce((sum, entry) => sum + (Number(entry.minutes) || 0), 0);
-}
-
-function formatDuration(minutes) {
-  const hours = Math.floor(minutes / 60);
-  const remainingMinutes = minutes % 60;
-  if (!hours) return `${remainingMinutes} phút`;
-  if (!remainingMinutes) return `${hours} giờ`;
-  return `${hours} giờ ${remainingMinutes} phút`;
-}
-
 function renderToday() {
   const entries = getTodayEntries();
-  const total = getTotal(entries);
-  $("#today-usage").textContent = total.toLocaleString("vi-VN");
-  $("#goal-input").value = data.goal;
-
-  const progress = Math.min((total / data.goal) * 100, 100);
-  const progressBar = $("#usage-progress");
-  progressBar.style.width = `${progress}%`;
-  progressBar.classList.toggle("over-goal", total > data.goal);
-  progressBar.parentElement.setAttribute("aria-valuenow", String(Math.round(progress)));
-  $("#goal-caption").textContent = total > data.goal
-    ? `Bạn đã vượt mục tiêu ${formatDuration(total - data.goal)}. Ngày mai mình thử lại nhé.`
-    : `Còn ${formatDuration(data.goal - total)} trong giới hạn hôm nay.`;
-
   const list = $("#entry-list");
   list.replaceChildren();
   if (!entries.length) {
@@ -108,56 +129,196 @@ function renderToday() {
   });
 }
 
-function renderChart() {
-  const chart = $("#weekly-chart");
-  chart.replaceChildren();
-  const days = [];
-  for (let offset = 6; offset >= 0; offset -= 1) {
-    const date = new Date();
-    date.setDate(date.getDate() - offset);
-    const key = getDateKey(date);
-    days.push({
-      key,
-      label: new Intl.DateTimeFormat("vi-VN", { weekday: "short" }).format(date).replace(".", ""),
-      total: getTotal(Array.isArray(data.records[key]) ? data.records[key] : []),
-    });
-  }
-  const max = Math.max(data.goal, ...days.map((day) => day.total), 1);
-  days.forEach((day) => {
-    const column = document.createElement("div");
-    column.className = `chart-day${day.key === todayKey ? " today" : ""}`;
-    column.setAttribute("aria-label", `${day.label}: ${day.total} phút`);
-    const value = document.createElement("span");
-    value.className = "chart-value";
-    value.textContent = day.total ? String(day.total) : "";
-    const wrap = document.createElement("div");
-    wrap.className = "chart-bar-wrap";
-    const bar = document.createElement("div");
-    bar.className = "chart-bar";
-    bar.style.height = `${Math.max(day.total ? (day.total / max) * 100 : 3, 3)}%`;
-    wrap.append(bar);
-    const label = document.createElement("span");
-    label.className = "chart-day-label";
-    label.textContent = day.label;
-    column.append(value, wrap, label);
-    chart.append(column);
+function renderTasks() {
+  const list = $("#task-list-items");
+  list.replaceChildren();
+  data.tasks.forEach((task) => {
+    const item = document.createElement("li");
+    item.className = "task-item";
+    const content = document.createElement("div");
+    content.className = "task-content";
+    const title = document.createElement("span");
+    title.className = "task-title";
+    title.textContent = task.title;
+    content.append(title);
+    if (task.description) {
+      const description = document.createElement("span");
+      description.className = "task-description";
+      description.textContent = task.description;
+      content.append(description);
+    }
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "delete-task";
+    remove.setAttribute("aria-label", `Xóa công việc ${task.title}`);
+    remove.title = "Xóa công việc";
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("viewBox", "0 0 24 24");
+    icon.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6m5 5v5m4-5v5");
+    icon.append(path);
+    remove.append(icon);
+    remove.addEventListener("click", () => removeTask(task.id));
+    item.append(content, remove);
+    list.append(item);
   });
 }
 
-const tips = [
-  ["Bắt đầu từ một khoảng nghỉ nhỏ", "Thử đặt điện thoại xuống trong 10 phút và để tâm trí được nghỉ ngơi."],
-  ["Tắt bớt thông báo", "Chỉ giữ lại thông báo thật sự cần thiết. Bạn có thể chủ động mở ứng dụng khi muốn."],
-  ["Để điện thoại xa tầm tay", "Khi làm việc hoặc ăn uống, hãy để điện thoại ở một chỗ khác trong phòng."],
-  ["Thay thế thói quen cuộn màn hình", "Chọn một việc ngắn bạn thích: đi dạo, nghe nhạc hoặc trò chuyện với ai đó."],
-  ["Dành buổi sáng cho chính mình", "Thử bắt đầu ngày mới mà chưa mở mạng xã hội trong 15 phút đầu tiên."],
-];
+function removeTask(id) {
+  const taskIndex = data.tasks.findIndex((task) => task.id === id);
+  if (taskIndex === -1) {
+    console.error("Không tìm thấy công việc cần xóa.");
+    showToast("Không thể xóa công việc.");
+    return;
+  }
+  data.tasks.splice(taskIndex, 1);
+  saveData();
+  renderTasks();
+  renderConditions();
+  renderStatus();
+  renderLoop();
+  scheduleTaskReminders();
+  showToast("Đã xóa công việc.");
+}
 
-function showRandomTip() {
-  const currentTitle = $("#tip-title").textContent;
-  const alternatives = tips.filter(([title]) => title !== currentTitle);
-  const [title, copy] = alternatives[Math.floor(Math.random() * alternatives.length)];
-  $("#tip-title").textContent = title;
-  $("#tip-copy").textContent = copy;
+function renderConditions() {
+  const body = $("#conditions-body");
+  body.replaceChildren();
+  data.tasks.forEach((task) => {
+    const row = document.createElement("tr");
+    const nameCell = document.createElement("td");
+    nameCell.textContent = task.title;
+
+    const statusCell = document.createElement("td");
+    const status = document.createElement("select");
+    status.className = "condition-select";
+    status.dataset.taskId = task.id;
+    status.setAttribute("aria-label", `Trạng thái ${task.title}`);
+    Object.entries(TASK_STATUS_LABELS).forEach(([value, label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = label;
+      option.selected = task.status === value;
+      status.append(option);
+    });
+    statusCell.append(status);
+
+    const actionCell = document.createElement("td");
+    actionCell.className = "condition-action";
+    actionCell.textContent = task.status === "complete" ? "" : "Tiếp tục làm";
+    row.append(nameCell, statusCell, actionCell);
+    body.append(row);
+  });
+}
+
+function renderStatus() {
+  const completedTasks = data.tasks.filter((task) => task.status === "complete").length;
+  $("#completed-task-count").textContent = String(completedTasks);
+  $("#incomplete-task-count").textContent = String(data.tasks.length - completedTasks);
+
+  const list = $("#status-list");
+  list.replaceChildren();
+  if (!data.tasks.length) {
+    const empty = document.createElement("li");
+    empty.className = "empty-state";
+    empty.textContent = "Chưa có công việc nào trong danh sách.";
+    list.append(empty);
+    return;
+  }
+
+  data.tasks.forEach((task) => {
+    const row = document.createElement("li");
+    row.className = "status-row";
+    const title = document.createElement("span");
+    title.className = "status-task";
+    title.textContent = task.title;
+    const badge = document.createElement("span");
+    badge.className = `status-badge ${task.status}`;
+    badge.textContent = TASK_STATUS_LABELS[task.status];
+    row.append(title, badge);
+    list.append(row);
+  });
+}
+
+function renderLoop() {
+  $("#reminder-interval").value = String(data.reminderIntervalMinutes);
+  const list = $("#loop-task-list");
+  list.replaceChildren();
+  const incompleteTasks = data.tasks.filter((task) => task.status !== "complete");
+  if (!incompleteTasks.length) {
+    const empty = document.createElement("li");
+    empty.className = "empty-state";
+    empty.textContent = "Không có công việc chưa xong để nhắc.";
+    list.append(empty);
+    return;
+  }
+
+  incompleteTasks.forEach((task) => {
+    const row = document.createElement("li");
+    row.className = "loop-row";
+    const title = document.createElement("span");
+    title.className = "status-task";
+    title.textContent = task.title;
+    const reminder = document.createElement("span");
+    reminder.className = "loop-reminder";
+    reminder.textContent = `Nhắc lại lúc ${new Intl.DateTimeFormat("vi-VN", {
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(new Date(task.reminderAt))}`;
+    row.append(title, reminder);
+    list.append(row);
+  });
+}
+
+function initializeTaskReminders() {
+  const now = Date.now();
+  let changed = false;
+  data.tasks.forEach((task) => {
+    if (task.status === "complete") {
+      if (task.reminderAt !== null) {
+        task.reminderAt = null;
+        changed = true;
+      }
+    } else if (task.reminderAt === null) {
+      task.reminderAt = now + getReminderIntervalMs();
+      changed = true;
+    }
+  });
+  if (changed) saveData();
+}
+
+function isAppInUse() {
+  return document.visibilityState === "visible" && document.hasFocus();
+}
+
+function scheduleTaskReminders() {
+  window.clearTimeout(reminderTimeout);
+  const incompleteTasks = data.tasks.filter((task) => task.status !== "complete");
+  if (!incompleteTasks.length) return;
+
+  const now = Date.now();
+  const dueTasks = incompleteTasks.filter((task) => task.reminderAt <= now);
+  if (dueTasks.length && !isAppInUse()) return;
+  if (dueTasks.length) {
+    dueTasks.forEach((task) => {
+      task.reminderAt = now + getReminderIntervalMs();
+    });
+    const saved = saveData();
+    renderLoop();
+    if (saved) {
+      const taskNames = dueTasks.length <= 2
+        ? dueTasks.map((task) => task.title).join(" và ")
+        : `${dueTasks.length} công việc`;
+      showToast(`Nhắc nhở: ${taskNames} vẫn chưa xong.`);
+    }
+  }
+
+  const nextReminderAt = Math.min(...incompleteTasks.map((task) => task.reminderAt));
+  reminderTimeout = window.setTimeout(
+    scheduleTaskReminders,
+    Math.max(nextReminderAt - Date.now(), 0),
+  );
 }
 
 function showToast(message) {
@@ -172,7 +333,6 @@ function removeEntry(id) {
   data.records[todayKey] = getTodayEntries().filter((entry) => entry.id !== id);
   saveData();
   renderToday();
-  renderChart();
   showToast("Đã xóa ghi nhận.");
 }
 
@@ -200,20 +360,6 @@ $("#today-label").textContent = new Intl.DateTimeFormat("vi-VN", {
   weekday: "long", day: "numeric", month: "long",
 }).format(new Date());
 
-$("#goal-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  const goal = Number($("#goal-input").value);
-  if (!Number.isInteger(goal) || goal < 15 || goal > 1440) {
-    showToast("Mục tiêu cần từ 15 đến 1440 phút.");
-    return;
-  }
-  data.goal = goal;
-  saveData();
-  renderToday();
-  renderChart();
-  showToast("Đã cập nhật mục tiêu mỗi ngày.");
-});
-
 $("#usage-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const minutes = Number($("#minutes").value);
@@ -230,12 +376,85 @@ $("#usage-form").addEventListener("submit", (event) => {
   data.records[todayKey] = entries;
   saveData();
   renderToday();
-  renderChart();
   $("#minutes").value = "";
   showToast("Đã thêm thời gian sử dụng.");
 });
 
-$("#new-tip").addEventListener("click", showRandomTip);
+$("#task-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const title = $("#task-title").value.trim();
+  if (!title) {
+    showToast("Vui lòng nhập tên công việc.");
+    return;
+  }
+  data.tasks.push({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    title,
+    description: $("#task-description").value.trim(),
+    status: "not-started",
+    reminderAt: Date.now() + getReminderIntervalMs(),
+  });
+  saveData();
+  renderTasks();
+  renderConditions();
+  renderStatus();
+  renderLoop();
+  scheduleTaskReminders();
+  $("#task-form").reset();
+  showToast("Đã thêm công việc vào danh sách.");
+});
+
+$("#conditions-body").addEventListener("change", (event) => {
+  if (!(event.target instanceof HTMLSelectElement)) return;
+  const task = data.tasks.find((item) => item.id === event.target.dataset.taskId);
+  if (!task) {
+    console.error("Không tìm thấy công việc cần cập nhật trạng thái.");
+    showToast("Không thể cập nhật trạng thái công việc.");
+    return;
+  }
+  if (!Object.prototype.hasOwnProperty.call(TASK_STATUS_LABELS, event.target.value)) {
+    showToast("Trạng thái công việc không hợp lệ.");
+    return;
+  }
+  task.status = event.target.value;
+  task.reminderAt = task.status === "complete" ? null : Date.now() + getReminderIntervalMs();
+  saveData();
+  renderConditions();
+  renderStatus();
+  renderLoop();
+  scheduleTaskReminders();
+});
+
+$("#reminder-interval").addEventListener("change", (event) => {
+  const intervalMinutes = Number(event.target.value);
+  if (!REMINDER_INTERVAL_OPTIONS.includes(intervalMinutes)) {
+    showToast("Khoảng thời gian nhắc không hợp lệ.");
+    renderLoop();
+    return;
+  }
+  if (intervalMinutes === data.reminderIntervalMinutes) return;
+
+  const previousInterval = data.reminderIntervalMinutes;
+  const previousReminderTimes = data.tasks.map((task) => task.reminderAt);
+  data.reminderIntervalMinutes = intervalMinutes;
+  const nextReminderAt = Date.now() + getReminderIntervalMs();
+  data.tasks.forEach((task) => {
+    if (task.status !== "complete") task.reminderAt = nextReminderAt;
+  });
+  if (!saveData()) {
+    data.reminderIntervalMinutes = previousInterval;
+    data.tasks.forEach((task, index) => {
+      task.reminderAt = previousReminderTimes[index];
+    });
+    renderLoop();
+    scheduleTaskReminders();
+    return;
+  }
+  renderLoop();
+  scheduleTaskReminders();
+  showToast("Đã cập nhật thời gian nhắc.");
+});
+
 $("#timer-toggle").addEventListener("click", () => {
   if (timerInterval) {
     stopTimer();
@@ -258,6 +477,35 @@ $("#timer-reset").addEventListener("click", () => {
   $("#timer-note").textContent = "Một phiên ngắn — một bước tiến dài.";
 });
 
+initializeTaskReminders();
 renderToday();
-renderChart();
+renderTasks();
+renderConditions();
+renderStatus();
+renderLoop();
 renderTimer();
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") scheduleTaskReminders();
+});
+window.addEventListener("focus", scheduleTaskReminders);
+scheduleTaskReminders();
+
+const appViews = document.querySelectorAll(".app-view");
+const viewLinks = document.querySelectorAll(".navigation .nav-link");
+
+function showActiveView() {
+  const requestedView = window.location.hash.slice(1);
+  const activeView = Array.from(appViews).find((view) => view.dataset.view === requestedView) || appViews[0];
+  appViews.forEach((view) => {
+    view.hidden = view !== activeView;
+  });
+  viewLinks.forEach((link) => {
+    const isActive = link.hash === `#${activeView.dataset.view}`;
+    link.classList.toggle("active", isActive);
+    if (isActive) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+}
+
+window.addEventListener("hashchange", showActiveView);
+showActiveView();
