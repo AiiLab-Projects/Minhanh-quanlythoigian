@@ -22,6 +22,7 @@
         <nav class="navigation" aria-label="Điều hướng chính">
           <a class="nav-link active" href="#tracking"><span aria-hidden="true">◷</span> Ghi thời gian</a>
           <a class="nav-link" href="#task-list"><span aria-hidden="true">☷</span> DANH SÁCH</a>
+          <a class="nav-link" href="#blocks"><span aria-hidden="true">▦</span> Khối &amp; thời gian</a>
           <a class="nav-link" href="#focus"><span aria-hidden="true">◎</span> Tập trung</a>
           <a class="nav-link" href="#conditions"><span aria-hidden="true">✓</span> Điều kiện</a>
           <a class="nav-link" href="#status"><span aria-hidden="true">◉</span> Trạng thái</a>
@@ -104,6 +105,68 @@
               <button class="primary-button" type="submit">Thêm vào danh sách <span aria-hidden="true">＋</span></button>
             </form>
             <ul class="task-list" id="task-list-items" aria-live="polite"></ul>
+          </article>
+        </section>
+
+        <section class="app-view" id="blocks" data-view="blocks" aria-labelledby="blocks-title">
+          <article class="card">
+            <div class="section-heading">
+              <div><p class="card-label">KẾ HOẠCH THỜI GIAN</p><h2 id="blocks-title">Khối việc &amp; thời lượng</h2></div>
+              <span class="section-icon" aria-hidden="true">▦</span>
+            </div>
+            <p class="section-description">Chia việc thành các khối có lối vào – lối ra và thời lượng dự kiến. Xếp thứ tự làm theo phụ thuộc, đánh dấu khối cần tự học thêm để biết mình sẽ mất bao lâu.</p>
+            <form class="block-form" id="block-form">
+              <label>
+                <span>Tên khối</span>
+                <input id="block-name" type="text" maxlength="80" placeholder="Ví dụ: Viết kịch bản" required />
+              </label>
+              <label>
+                <span>Thời lượng dự kiến (phút)</span>
+                <input id="block-minutes" type="number" min="1" max="1440" step="5" value="25" required />
+              </label>
+              <label>
+                <span>Lối vào</span>
+                <input id="block-input" type="text" maxlength="120" placeholder="Ví dụ: đề bài, dữ liệu thô" />
+              </label>
+              <label>
+                <span>Lối ra</span>
+                <input id="block-output" type="text" maxlength="120" placeholder="Ví dụ: bản nháp hoàn chỉnh" />
+              </label>
+              <label>
+                <span>Phải làm trước (phụ thuộc)</span>
+                <select id="block-deps" multiple size="4" aria-describedby="block-deps-hint"></select>
+                <small id="block-deps-hint">Giữ Ctrl (hoặc Cmd) để chọn nhiều khối.</small>
+              </label>
+              <label class="checkbox-field">
+                <input id="block-self-learn" type="checkbox" />
+                <span>Cần tự học thêm</span>
+              </label>
+              <button class="primary-button" type="submit">Thêm khối <span aria-hidden="true">＋</span></button>
+            </form>
+            <div class="block-grid">
+              <div class="block-panel">
+                <div class="block-panel-head">
+                  <h3>Sơ đồ khối</h3>
+                  <button type="button" class="ghost-button" id="export-diagram">Tải lưu đồ (.svg)</button>
+                </div>
+                <div class="block-diagram" id="block-diagram" aria-live="polite"></div>
+              </div>
+              <div class="block-panel">
+                <div class="block-panel-head">
+                  <h3>Thứ tự &amp; thời gian</h3>
+                  <label class="block-start-field" for="block-start-time">Bắt đầu lúc
+                    <input type="time" id="block-start-time" />
+                  </label>
+                </div>
+                <ol class="block-order" id="block-order" aria-live="polite"></ol>
+                <p class="block-total" id="block-total" aria-live="polite"></p>
+              </div>
+            </div>
+            <div class="block-panel">
+                              <h3>Khối cần tự học thêm &amp; thời gian</h3>
+              <ul class="block-learn" id="block-learn" aria-live="polite"></ul>
+            </div>
+            <ul class="block-list" id="block-list" aria-live="polite"></ul>
           </article>
         </section>
 

@@ -11,7 +11,7 @@ Mở `index.html` bằng trình duyệt hiện đại. Không cần cài đặt 
 - Ghi và xóa thời gian sử dụng theo từng ứng dụng trong ngày.
 - Thêm và xóa công việc kèm ghi chú trong danh sách; dữ liệu được lưu cục bộ.
 - Chọn trạng thái công việc: chưa thực hiện, đang thực hiện hoặc xong; hành động tương ứng được cập nhật theo trạng thái.
-- Xem tổng hợp số công việc đã xong và chưa xong.
+- Chia việc thành các khối có lối vào – lối ra và thời lượng dự kiến, khai báo phụ thuộc để xem sơ đồ khối, thứ tự làm kèm khung giờ cụ thể (chọn giờ bắt đầu, tự tính giờ xong), tổng thời gian cần và thời gian cho các khối cần tự học; bắt đầu phiên tập trung đúng số phút của từng khối; tải lưu đồ sản phẩm (.svg) về máy để lưu lại.
 - Chọn chu kỳ nhắc công việc chưa hoàn thành (15 phút, 30 phút, 1 giờ, 2 giờ hoặc 4 giờ); chỉ nhắc khi trang đang hiển thị và được sử dụng.
 - Đồng hồ đếm ngược 25 phút để bắt đầu một phiên tập trung.
 - Dữ liệu được lưu cục bộ trong trình duyệt bằng `localStorage`, không gửi lên máy chủ.

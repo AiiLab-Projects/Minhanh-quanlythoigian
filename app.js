@@ -17,6 +17,12 @@ const DEFAULT_TASKS = [
   { id: "reading", title: "Đọc sách", description: "Đọc 10 trang sách.", status: "not-started" },
   { id: "homework", title: "Làm bài tập về nhà", description: "", status: "not-started" },
 ];
+const DEFAULT_BLOCKS = [
+  { id: "block-topic", name: "Chọn đề tài", input: "Mục tiêu, sở thích", output: "Một câu đề tài", minutes: 15, deps: [], selfLearn: false },
+  { id: "block-research", name: "Tìm tư liệu", input: "Đề tài", output: "Danh sách tư liệu", minutes: 30, deps: ["block-topic"], selfLearn: true },
+  { id: "block-outline", name: "Lập dàn ý", input: "Tư liệu", output: "Dàn ý chi tiết", minutes: 25, deps: ["block-research"], selfLearn: false },
+  { id: "block-draft", name: "Viết bản nháp", input: "Dàn ý", output: "Bản nháp hoàn chỉnh", minutes: 50, deps: ["block-outline"], selfLearn: false },
+];
 
 const $ = (selector) => document.querySelector(selector);
 const todayKey = getDateKey(new Date());
@@ -37,6 +43,21 @@ function loadData() {
     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}");
     const goal = Number(saved.goal);
     const reminderIntervalMinutes = Number(saved.reminderIntervalMinutes);
+    const blocks = Array.isArray(saved.blocks)
+      ? saved.blocks
+        .filter((block) => block && typeof block.id === "string" && typeof block.name === "string")
+        .map((block) => ({
+          id: block.id,
+          name: block.name,
+          input: typeof block.input === "string" ? block.input : "",
+          output: typeof block.output === "string" ? block.output : "",
+          minutes: Number.isFinite(block.minutes) && block.minutes >= 1 && block.minutes <= 1440
+            ? Math.round(block.minutes)
+            : 25,
+          deps: Array.isArray(block.deps) ? block.deps.filter((id) => typeof id === "string") : [],
+          selfLearn: block.selfLearn === true,
+        }))
+      : DEFAULT_BLOCKS.map((block) => ({ ...block, deps: [...block.deps] }));
     const tasks = Array.isArray(saved.tasks)
       ? saved.tasks
         .filter((task) => task && typeof task.id === "string" && typeof task.title === "string")
@@ -49,14 +70,16 @@ function loadData() {
             : task.completed === true ? "complete" : "not-started",
           reminderAt: Number.isFinite(task.reminderAt) ? task.reminderAt : null,
         }))
-      : DEFAULT_TASKS.map((task) => ({ ...task }));
+      : DEFAULT_TASKS.map((task) => ({ ...task, reminderAt: null }));
     return {
       goal: Number.isFinite(goal) && goal >= 15 && goal <= 1440 ? goal : DEFAULT_GOAL,
       reminderIntervalMinutes: REMINDER_INTERVAL_OPTIONS.includes(reminderIntervalMinutes)
         ? reminderIntervalMinutes
         : DEFAULT_REMINDER_INTERVAL_MINUTES,
       records: saved.records && typeof saved.records === "object" ? saved.records : {},
+      blocksStartTime: /^\d{2}:\d{2}$/.test(saved.blocksStartTime) ? saved.blocksStartTime : "",
       tasks,
+      blocks,
     };
   } catch (error) {
     console.error("Không thể đọc dữ liệu đã lưu:", error);
@@ -64,7 +87,9 @@ function loadData() {
       goal: DEFAULT_GOAL,
       reminderIntervalMinutes: DEFAULT_REMINDER_INTERVAL_MINUTES,
       records: {},
-      tasks: DEFAULT_TASKS.map((task) => ({ ...task })),
+      blocksStartTime: "",
+      tasks: DEFAULT_TASKS.map((task) => ({ ...task, reminderAt: null })),
+      blocks: DEFAULT_BLOCKS.map((block) => ({ ...block, deps: [...block.deps] })),
     };
   }
 }
@@ -262,14 +287,718 @@ function renderLoop() {
     title.textContent = task.title;
     const reminder = document.createElement("span");
     reminder.className = "loop-reminder";
-    reminder.textContent = `Nhắc lại lúc ${new Intl.DateTimeFormat("vi-VN", {
-      hour: "2-digit",
-      minute: "2-digit",
-    }).format(new Date(task.reminderAt))}`;
+    reminder.textContent = Number.isFinite(task.reminderAt)
+      ? `Nhắc lại lúc ${new Intl.DateTimeFormat("vi-VN", {
+        hour: "2-digit",
+        minute: "2-digit",
+      }).format(new Date(task.reminderAt))}`
+      : "Chưa có lịch nhắc";
     row.append(title, reminder);
     list.append(row);
   });
 }
+
+function getBlockDeps(block) {
+  const ids = new Set(data.blocks.map((item) => item.id));
+  return block.deps.filter((id) => ids.has(id) && id !== block.id);
+}
+
+function getBlockLevels() {
+  const byId = new Map(data.blocks.map((block) => [block.id, block]));
+  const levelOf = new Map();
+  const visiting = new Set();
+  let hasCycle = false;
+  const visit = (block) => {
+    if (levelOf.has(block.id)) return levelOf.get(block.id);
+    if (visiting.has(block.id)) {
+      hasCycle = true;
+      return 0;
+    }
+    visiting.add(block.id);
+    const deps = getBlockDeps(block);
+    const level = deps.length ? Math.max(...deps.map((id) => visit(byId.get(id)))) + 1 : 0;
+    visiting.delete(block.id);
+    levelOf.set(block.id, level);
+    return level;
+  };
+  data.blocks.forEach(visit);
+  return { levelOf, hasCycle };
+}
+
+function getBlockOrder() {
+  const byId = new Map(data.blocks.map((block) => [block.id, block]));
+  const indegree = new Map(data.blocks.map((block) => [block.id, getBlockDeps(block).length]));
+  const ready = data.blocks
+    .filter((block) => indegree.get(block.id) === 0)
+    .map((block) => block.id);
+  const order = [];
+  while (ready.length) {
+    const id = ready.shift();
+    order.push(byId.get(id));
+    data.blocks.forEach((block) => {
+      if (!getBlockDeps(block).includes(id)) return;
+      indegree.set(block.id, indegree.get(block.id) - 1);
+      if (indegree.get(block.id) === 0) ready.push(block.id);
+    });
+  }
+  return order.length === data.blocks.length ? order : null;
+}
+
+function formatClock(totalMinutes) {
+  const normalized = ((Math.round(totalMinutes) % 1440) + 1440) % 1440;
+  const hours = Math.floor(normalized / 60);
+  const minutes = normalized % 60;
+  return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}`;
+}
+
+function getBlockStartMinutes() {
+  const match = /^(\d{2}):(\d{2})$/.exec(data.blocksStartTime || "");
+  if (!match) return null;
+  return Number(match[1]) * 60 + Number(match[2]);
+}
+
+function formatMinutes(totalMinutes) {
+  const minutes = Math.max(0, Math.round(totalMinutes));
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  if (!hours) return `${rest} phút`;
+  if (!rest) return `${hours} giờ`;
+  return `${hours} giờ ${rest} phút`;
+}
+
+function renderBlockOptions() {
+  const select = $("#block-deps");
+  select.replaceChildren();
+  data.blocks.forEach((block) => {
+    const option = document.createElement("option");
+    option.value = block.id;
+    option.textContent = block.name;
+    select.append(option);
+  });
+}
+
+function renderBlockDiagram() {
+  const wrap = $("#block-diagram");
+  wrap.replaceChildren();
+  if (!data.blocks.length) {
+    const empty = document.createElement("p");
+    empty.className = "empty-state";
+    empty.textContent = "Chưa có khối nào. Thêm khối đầu tiên để xem sơ đồ.";
+    wrap.append(empty);
+    return;
+  }
+
+  const { levelOf, hasCycle } = getBlockLevels();
+  if (hasCycle) {
+    const warning = document.createElement("p");
+    warning.className = "block-warning";
+    warning.textContent = "Có vòng phụ thuộc giữa các khối. Bỏ bớt phụ thuộc để sơ đồ và thứ tự làm rõ ràng.";
+    wrap.append(warning);
+  }
+
+  const columns = [];
+  data.blocks.forEach((block) => {
+    const level = levelOf.get(block.id) || 0;
+    if (!columns[level]) columns[level] = [];
+    columns[level].push(block);
+  });
+  for (let index = 0; index < columns.length; index += 1) {
+    if (!columns[index]) columns[index] = [];
+  }
+
+  const nodeWidth = 168;
+  const nodeHeight = 78;
+  const gapX = 54;
+  const gapY = 12;
+  const pad = 4;
+  const maxRows = Math.max(...columns.map((column) => column.length), 1);
+  const width = pad * 2 + columns.length * nodeWidth + Math.max(columns.length - 1, 0) * gapX;
+  const height = pad * 2 + maxRows * nodeHeight + Math.max(maxRows - 1, 0) * gapY;
+
+  const inner = document.createElement("div");
+  inner.className = "block-diagram-inner";
+  inner.style.width = `${width}px`;
+  inner.style.height = `${height}px`;
+
+  const positions = new Map();
+  columns.forEach((column, levelIndex) => {
+    column.forEach((block, rowIndex) => {
+      positions.set(block.id, {
+        x: pad + levelIndex * (nodeWidth + gapX),
+        y: pad + rowIndex * (nodeHeight + gapY),
+        width: nodeWidth,
+        height: nodeHeight,
+      });
+    });
+  });
+
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("class", "block-edges");
+  svg.setAttribute("width", String(width));
+  svg.setAttribute("height", String(height));
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  svg.setAttribute("aria-hidden", "true");
+  const defs = document.createElementNS(ns, "defs");
+  const marker = document.createElementNS(ns, "marker");
+  marker.setAttribute("id", "block-arrow");
+  marker.setAttribute("viewBox", "0 0 8 8");
+  marker.setAttribute("refX", "7");
+  marker.setAttribute("refY", "4");
+  marker.setAttribute("markerWidth", "6");
+  marker.setAttribute("markerHeight", "6");
+  marker.setAttribute("orient", "auto");
+  const arrow = document.createElementNS(ns, "path");
+  arrow.setAttribute("d", "M0 0 L8 4 L0 8 z");
+  arrow.setAttribute("fill", "#c3d2c4");
+  marker.append(arrow);
+  defs.append(marker);
+  svg.append(defs);
+
+  data.blocks.forEach((block) => {
+    const to = positions.get(block.id);
+    if (!to) return;
+    getBlockDeps(block).forEach((depId) => {
+      const from = positions.get(depId);
+      if (!from) return;
+      const x1 = from.x + from.width;
+      const y1 = from.y + from.height / 2;
+      const x2 = to.x - 2;
+      const y2 = to.y + to.height / 2;
+      const path = document.createElementNS(ns, "path");
+      path.setAttribute(
+        "d",
+        `M${x1} ${y1} C${x1 + gapX / 2} ${y1} ${x2 - gapX / 2} ${y2} ${x2} ${y2}`,
+      );
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", "#d5e1d6");
+      path.setAttribute("stroke-width", "1.4");
+      path.setAttribute("marker-end", "url(#block-arrow)");
+      svg.append(path);
+    });
+  });
+  inner.append(svg);
+
+  const order = getBlockOrder();
+  const orderIndex = new Map((order || []).map((block, index) => [block.id, index + 1]));
+
+  data.blocks.forEach((block) => {
+    const position = positions.get(block.id);
+    if (!position) return;
+    const node = document.createElement("div");
+    node.className = `block-node${block.selfLearn ? " self-learn" : ""}`;
+    node.style.left = `${position.x}px`;
+    node.style.top = `${position.y}px`;
+    node.style.width = `${position.width}px`;
+    node.style.height = `${position.height}px`;
+    node.title = `${block.name}\nVào: ${block.input || "—"}\nRa: ${block.output || "—"}`;
+
+    const step = document.createElement("span");
+    step.className = "block-node-step";
+    step.textContent = orderIndex.has(block.id) ? `BƯỚC ${orderIndex.get(block.id)}` : "CHƯA XẾP";
+    const name = document.createElement("strong");
+    name.className = "block-node-name";
+    name.textContent = block.name;
+    const time = document.createElement("span");
+    time.className = "block-node-time";
+    const nodeStart = getBlockStartMinutes();
+    const nodeIndex = (order || []).findIndex((item) => item.id === block.id);
+    const nodeOffset = nodeIndex === -1
+      ? 0
+      : order.slice(0, nodeIndex).reduce((sum, item) => sum + item.minutes, 0);
+    time.textContent = nodeStart !== null && nodeIndex !== -1
+      ? `${formatClock(nodeStart + nodeOffset)}–${formatClock(nodeStart + nodeOffset + block.minutes)} · ${block.minutes} phút`
+      : `⏱ ${block.minutes} phút`;
+    const flow = document.createElement("span");
+    flow.className = "block-node-meta";
+    flow.textContent = `${block.input || "—"} → ${block.output || "—"}`;
+    node.append(step, name, time, flow);
+    if (block.selfLearn) {
+      const flag = document.createElement("span");
+      flag.className = "block-node-flag";
+      flag.textContent = "tự học";
+      node.append(flag);
+    }
+    inner.append(node);
+  });
+
+  wrap.append(inner);
+}
+
+function renderBlockOrder() {
+  const list = $("#block-order");
+  list.replaceChildren();
+  $("#block-total").textContent = "";
+  if (!data.blocks.length) {
+    const empty = document.createElement("li");
+    empty.className = "empty-state";
+    empty.textContent = "Chưa có khối nào để sắp thứ tự.";
+    list.append(empty);
+    return;
+  }
+  const order = getBlockOrder();
+  if (!order) {
+    const empty = document.createElement("li");
+    empty.className = "empty-state";
+    empty.textContent = "Không xếp được thứ tự vì các khối đang phụ thuộc vòng.";
+    list.append(empty);
+    return;
+  }
+  const startAt = getBlockStartMinutes();
+  let elapsed = 0;
+  order.forEach((block) => {
+    const item = document.createElement("li");
+    const name = document.createElement("strong");
+    name.textContent = block.name;
+    item.append(name);
+    if (block.selfLearn) {
+      const tag = document.createElement("span");
+      tag.className = "learn-tag";
+      tag.textContent = "cần tự học";
+      item.append(tag);
+    }
+
+    const time = document.createElement("span");
+    time.className = "block-order-time";
+    time.textContent = startAt !== null
+      ? `${formatClock(startAt + elapsed)}–${formatClock(startAt + elapsed + block.minutes)} · ${formatMinutes(block.minutes)}`
+      : `phút ${elapsed}–${elapsed + block.minutes} · ${formatMinutes(block.minutes)}`;
+    item.append(time);
+
+    const focus = document.createElement("button");
+    focus.type = "button";
+    focus.className = "block-focus-button";
+    focus.dataset.blockId = block.id;
+    focus.textContent = `Tập trung ${block.minutes}′`;
+    focus.title = `Bắt đầu phiên tập trung ${block.minutes} phút cho ${block.name}`;
+    item.append(focus);
+
+    const deps = getBlockDeps(block);
+    if (deps.length) {
+      const note = document.createElement("span");
+      note.className = "block-order-deps";
+      note.textContent = `sau: ${deps
+        .map((id) => data.blocks.find((item) => item.id === id).name)
+        .join(", ")}`;
+      item.append(note);
+    }
+    elapsed += block.minutes;
+    list.append(item);
+  });
+
+  const totalMinutes = data.blocks.reduce((sum, block) => sum + block.minutes, 0);
+  const learnMinutes = data.blocks
+    .filter((block) => block.selfLearn)
+    .reduce((sum, block) => sum + block.minutes, 0);
+  const clockRange = startAt !== null
+    ? ` · ${formatClock(startAt)} → ${formatClock(startAt + totalMinutes)}`
+    : "";
+  $("#block-total").textContent =
+    `Tổng ${formatMinutes(totalMinutes)} cho ${data.blocks.length} khối${clockRange} · Tự học ${formatMinutes(learnMinutes)}`;
+}
+
+function renderBlockLearn() {
+  const list = $("#block-learn");
+  list.replaceChildren();
+  const learnBlocks = data.blocks.filter((block) => block.selfLearn);
+  if (!learnBlocks.length) {
+    const empty = document.createElement("li");
+    empty.className = "empty-state";
+    empty.textContent = "Chưa đánh dấu khối nào cần tự học thêm.";
+    list.append(empty);
+    return;
+  }
+  learnBlocks.forEach((block) => {
+    const item = document.createElement("li");
+    const name = document.createElement("strong");
+    name.textContent = block.name;
+    const detail = document.createElement("span");
+    detail.textContent = `${formatMinutes(block.minutes)}${block.output ? ` · cần làm ra: ${block.output}` : ""}`;
+    item.append(name, detail);
+    list.append(item);
+  });
+}
+
+function renderBlockList() {
+  const list = $("#block-list");
+  list.replaceChildren();
+  data.blocks.forEach((block) => {
+    const item = document.createElement("li");
+    item.className = "block-item";
+    const main = document.createElement("div");
+    main.className = "block-item-main";
+    const name = document.createElement("span");
+    name.className = "block-item-name";
+    name.textContent = block.name;
+    const flow = document.createElement("span");
+    flow.className = "block-item-flow";
+    flow.textContent = `${block.input || "—"} → ${block.output || "—"}`;
+    const time = document.createElement("span");
+    time.className = "block-item-time";
+    time.textContent = `⏱ ${formatMinutes(block.minutes)} dự kiến`;
+    main.append(name, flow, time);
+    const deps = getBlockDeps(block);
+    if (deps.length) {
+      const depNote = document.createElement("span");
+      depNote.className = "block-item-deps";
+      depNote.textContent = `Làm sau: ${deps
+        .map((id) => data.blocks.find((entry) => entry.id === id).name)
+        .join(", ")}`;
+      main.append(depNote);
+    }
+
+    const actions = document.createElement("div");
+    actions.className = "block-item-actions";
+    const minutesLabel = document.createElement("label");
+    minutesLabel.className = "block-minutes-field";
+    const minutesInput = document.createElement("input");
+    minutesInput.type = "number";
+    minutesInput.min = "1";
+    minutesInput.max = "1440";
+    minutesInput.step = "5";
+    minutesInput.className = "block-minutes-input";
+    minutesInput.dataset.blockId = block.id;
+    minutesInput.value = String(block.minutes);
+    minutesInput.setAttribute("aria-label", `Thời lượng dự kiến của ${block.name} (phút)`);
+    const minutesUnit = document.createElement("span");
+    minutesUnit.textContent = "phút";
+    minutesLabel.append(minutesInput, minutesUnit);
+
+    const toggleLabel = document.createElement("label");
+    toggleLabel.className = "learn-toggle";
+    const toggle = document.createElement("input");
+    toggle.type = "checkbox";
+    toggle.className = "learn-toggle-input";
+    toggle.dataset.blockId = block.id;
+    toggle.checked = block.selfLearn;
+    toggle.setAttribute("aria-label", `Đánh dấu ${block.name} là khối cần tự học thêm`);
+    const toggleText = document.createElement("span");
+    toggleText.textContent = "Tự học";
+    toggleLabel.append(toggle, toggleText);
+
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "delete-block";
+    remove.dataset.blockId = block.id;
+    remove.setAttribute("aria-label", `Xóa khối ${block.name}`);
+    remove.title = "Xóa khối";
+    remove.textContent = "×";
+
+    actions.append(minutesLabel, toggleLabel, remove);
+    item.append(main, actions);
+    list.append(item);
+  });
+}
+
+function escapeXml(value) {
+  return String(value)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function wrapText(text, maxChars, maxLines) {
+  const words = String(text).split(/\s+/).filter(Boolean);
+  const lines = [];
+  let line = "";
+  words.forEach((word) => {
+    if (!line) {
+      line = word;
+    } else if ((line + " " + word).length <= maxChars) {
+      line += ` ${word}`;
+    } else {
+      lines.push(line);
+      line = word;
+    }
+  });
+  if (line) lines.push(line);
+  if (lines.length <= maxLines) return lines;
+  const kept = lines.slice(0, maxLines);
+  kept[maxLines - 1] = `${kept[maxLines - 1].slice(0, Math.max(maxChars - 1, 1))}…`;
+  return kept;
+}
+
+function buildDiagramSvg() {
+  const { levelOf, hasCycle } = getBlockLevels();
+  const order = getBlockOrder();
+  const orderIndex = new Map((order || []).map((block, index) => [block.id, index + 1]));
+
+  const columns = [];
+  data.blocks.forEach((block) => {
+    const level = levelOf.get(block.id) || 0;
+    if (!columns[level]) columns[level] = [];
+    columns[level].push(block);
+  });
+  for (let index = 0; index < columns.length; index += 1) {
+    if (!columns[index]) columns[index] = [];
+  }
+
+  const nodeWidth = 200;
+  const nodeHeight = 108;
+  const gapX = 64;
+  const gapY = 16;
+  const pad = 28;
+  const header = 78;
+  const footer = 44;
+  const maxRows = Math.max(...columns.map((column) => column.length), 1);
+  const width = pad * 2 + columns.length * nodeWidth + Math.max(columns.length - 1, 0) * gapX;
+  const height = header + pad + maxRows * nodeHeight + Math.max(maxRows - 1, 0) * gapY + footer;
+
+  const positions = new Map();
+  columns.forEach((column, levelIndex) => {
+    column.forEach((block, rowIndex) => {
+      positions.set(block.id, {
+        x: pad + levelIndex * (nodeWidth + gapX),
+        y: header + rowIndex * (nodeHeight + gapY),
+      });
+    });
+  });
+
+    const totalMinutes = data.blocks.reduce((sum, block) => sum + block.minutes, 0);
+  const learnMinutes = data.blocks
+    .filter((block) => block.selfLearn)
+    .reduce((sum, block) => sum + block.minutes, 0);
+  const startMinutes = getBlockStartMinutes();
+  const clockOf = (block) => {
+    if (startMinutes === null || !order) return "";
+    const offset = order
+      .slice(0, order.findIndex((item) => item.id === block.id))
+      .reduce((sum, item) => sum + item.minutes, 0);
+    return `${formatClock(startMinutes + offset)}–${formatClock(startMinutes + offset + block.minutes)}`;
+  };
+  const parts = [];
+  parts.push(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="DM Sans, Arial, sans-serif">`,
+  );
+  parts.push(
+    "<defs><marker id=\"arrow\" viewBox=\"0 0 8 8\" refX=\"7\" refY=\"4\" markerWidth=\"6\" markerHeight=\"6\" orient=\"auto\"><path d=\"M0 0 L8 4 L0 8 z\" fill=\"#b9cdbc\"/></marker></defs>",
+  );
+  parts.push(`<rect width="${width}" height="${height}" fill="#fbfcfa"/>`);
+  parts.push(
+    `<text x="${pad}" y="36" font-size="16" font-weight="700" fill="#343c37">Lưu đồ sản phẩm</text>`,
+  );
+  parts.push(
+    `<text x="${pad}" y="56" font-size="10" fill="#8b938e">${escapeXml(
+      `${data.blocks.length} khối · Tổng ${formatMinutes(totalMinutes)}${startMinutes !== null && order
+        ? ` · ${formatClock(startMinutes)} → ${formatClock(startMinutes + totalMinutes)}`
+        : ""} · Tự học ${formatMinutes(learnMinutes)}`,
+    )}${hasCycle ? " · có vòng phụ thuộc" : ""}</text>`,
+  );
+
+  data.blocks.forEach((block) => {
+    const to = positions.get(block.id);
+    if (!to) return;
+    getBlockDeps(block).forEach((depId) => {
+      const from = positions.get(depId);
+      if (!from) return;
+      const x1 = from.x + nodeWidth;
+      const y1 = from.y + nodeHeight / 2;
+      const x2 = to.x - 3;
+      const y2 = to.y + nodeHeight / 2;
+      parts.push(
+        `<path d="M${x1} ${y1} C${x1 + gapX / 2} ${y1} ${x2 - gapX / 2} ${y2} ${x2} ${y2}" fill="none" stroke="#cddccf" stroke-width="1.6" marker-end="url(#arrow)"/>`,
+      );
+    });
+  });
+
+  data.blocks.forEach((block) => {
+    const position = positions.get(block.id);
+    if (!position) return;
+    const { x, y } = position;
+    const stepLabel = orderIndex.has(block.id)
+      ? `BƯỚC ${orderIndex.get(block.id)}`
+      : "CHƯA XẾP";
+    const nameLines = wrapText(block.name, 27, 2);
+    const flowLines = wrapText(
+      `${block.input || "—"} → ${block.output || "—"}`,
+      36,
+      2,
+    );
+    const timeY = y + 37 + nameLines.length * 14 + 3;
+
+    parts.push(
+      `<g><rect x="${x}" y="${y}" width="${nodeWidth}" height="${nodeHeight}" rx="10" fill="${block.selfLearn ? "#fdfaf2" : "#ffffff"}" stroke="${block.selfLearn ? "#e8d7b4" : "#dfe8df"}"/>`,
+    );
+    parts.push(
+      `<text x="${x + 12}" y="${y + 19}" font-size="8" font-weight="700" fill="#8ba98f" letter-spacing="0.6">${escapeXml(stepLabel)}</text>`,
+    );
+    if (block.selfLearn) {
+      parts.push(
+        `<rect x="${x + nodeWidth - 58}" y="${y + 10}" width="46" height="14" rx="7" fill="#f4e7cd"/>`,
+      );
+      parts.push(
+        `<text x="${x + nodeWidth - 35}" y="${y + 20}" font-size="7.5" font-weight="700" fill="#9b8055" text-anchor="middle">tự học</text>`,
+      );
+    }
+    nameLines.forEach((line, index) => {
+      parts.push(
+        `<text x="${x + 12}" y="${y + 37 + index * 14}" font-size="11" font-weight="700" fill="#3f4a43">${escapeXml(line)}</text>`,
+      );
+    });
+    const clock = clockOf(block);
+    parts.push(
+      `<text x="${x + 12}" y="${timeY}" font-size="9" font-weight="700" fill="#6f8f78">${escapeXml(
+        clock ? `${clock} · ${block.minutes} phút` : `Thời lượng: ${block.minutes} phút`,
+      )}</text>`,
+    );
+    flowLines.forEach((line, index) => {
+      parts.push(
+        `<text x="${x + 12}" y="${timeY + 15 + index * 11}" font-size="8.5" fill="#98a19a">${escapeXml(line)}</text>`,
+      );
+    });
+    parts.push("</g>");
+  });
+
+  const legendY = height - 20;
+  parts.push(
+    `<rect x="${pad}" y="${legendY - 9}" width="10" height="10" rx="3" fill="#ffffff" stroke="#dfe8df"/>`,
+  );
+  parts.push(
+    `<text x="${pad + 16}" y="${legendY}" font-size="9" fill="#8b938e">Khối thường</text>`,
+  );
+  parts.push(
+    `<rect x="${pad + 92}" y="${legendY - 9}" width="10" height="10" rx="3" fill="#fdfaf2" stroke="#e8d7b4"/>`,
+  );
+  parts.push(
+    `<text x="${pad + 108}" y="${legendY}" font-size="9" fill="#8b938e">Cần tự học thêm</text>`,
+  );
+  parts.push(
+    `<text x="${pad + 220}" y="${legendY}" font-size="9" fill="#8b938e">Mũi tên: khối phải làm trước</text>`,
+  );
+  parts.push("</svg>");
+  return parts.join("");
+}
+
+function renderBlocks() {
+  renderBlockOptions();
+  renderBlockDiagram();
+  renderBlockOrder();
+  renderBlockLearn();
+  renderBlockList();
+}
+
+$("#block-start-time").addEventListener("change", (event) => {
+  const value = event.target.value;
+  if (!/^\d{2}:\d{2}$/.test(value)) {
+    event.target.value = data.blocksStartTime;
+    return;
+  }
+  data.blocksStartTime = value;
+  saveData();
+  renderBlocks();
+  showToast("Đã cập nhật giờ bắt đầu kế hoạch.");
+});
+
+$("#export-diagram").addEventListener("click", () => {
+  if (!data.blocks.length) {
+    showToast("Chưa có khối nào để lưu lưu đồ.");
+    return;
+  }
+  const blob = new Blob([buildDiagramSvg()], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `luu-do-san-pham-${todayKey}.svg`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("Đã lưu lưu đồ sản phẩm về máy.");
+});
+
+$("#block-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  const name = $("#block-name").value.trim();
+  if (!name) {
+    showToast("Vui lòng nhập tên khối.");
+    return;
+  }
+  const minutes = Number($("#block-minutes").value);
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+    showToast("Thời lượng khối phải là số phút từ 1 đến 1440.");
+    return;
+  }
+  const deps = Array.from($("#block-deps").selectedOptions).map((option) => option.value);
+  data.blocks.push({
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    name,
+    input: $("#block-input").value.trim(),
+    output: $("#block-output").value.trim(),
+    minutes,
+    deps: [...new Set(deps)],
+    selfLearn: $("#block-self-learn").checked,
+  });
+  saveData();
+  renderBlocks();
+  $("#block-form").reset();
+  showToast("Đã thêm khối vào sơ đồ.");
+});
+
+$("#block-list").addEventListener("change", (event) => {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement)) return;
+  const block = data.blocks.find((item) => item.id === target.dataset.blockId);
+  if (!block) {
+    showToast("Không tìm thấy khối cần cập nhật.");
+    return;
+  }
+
+  if (target.classList.contains("learn-toggle-input")) {
+    block.selfLearn = target.checked;
+    saveData();
+    renderBlocks();
+    showToast(block.selfLearn ? "Đã đánh dấu khối cần tự học." : "Đã bỏ đánh dấu tự học.");
+    return;
+  }
+
+  if (target.classList.contains("block-minutes-input")) {
+    const minutes = Number(target.value);
+    if (!Number.isInteger(minutes) || minutes < 1 || minutes > 1440) {
+      showToast("Thời lượng khối phải là số phút từ 1 đến 1440.");
+      renderBlocks();
+      return;
+    }
+    block.minutes = minutes;
+    saveData();
+    renderBlocks();
+    showToast("Đã cập nhật thời lượng khối.");
+  }
+});
+
+$("#block-order").addEventListener("click", (event) => {
+  const button = event.target.closest(".block-focus-button");
+  if (!button) return;
+  const block = data.blocks.find((item) => item.id === button.dataset.blockId);
+  if (!block) {
+    showToast("Không tìm thấy khối cần tập trung.");
+    return;
+  }
+  stopTimer();
+  timerSeconds = block.minutes * 60;
+  renderTimer();
+  $("#timer-note").textContent = `${block.name} — ${block.minutes} phút tập trung.`;
+  window.location.hash = "#focus";
+  showToast(`Đã đặt phiên tập trung ${block.minutes} phút cho ${block.name}.`);
+});
+
+$("#block-list").addEventListener("click", (event) => {
+  const button = event.target.closest(".delete-block");
+  if (!button) return;
+  const id = button.dataset.blockId;
+  const index = data.blocks.findIndex((block) => block.id === id);
+  if (index === -1) {
+    showToast("Không tìm thấy khối cần xóa.");
+    return;
+  }
+  data.blocks.splice(index, 1);
+  data.blocks.forEach((block) => {
+    block.deps = block.deps.filter((depId) => depId !== id);
+  });
+  saveData();
+  renderBlocks();
+  showToast("Đã xóa khối.");
+});
 
 function initializeTaskReminders() {
   const now = Date.now();
@@ -280,7 +1009,7 @@ function initializeTaskReminders() {
         task.reminderAt = null;
         changed = true;
       }
-    } else if (task.reminderAt === null) {
+    } else if (!Number.isFinite(task.reminderAt)) {
       task.reminderAt = now + getReminderIntervalMs();
       changed = true;
     }
@@ -477,12 +1206,20 @@ $("#timer-reset").addEventListener("click", () => {
   $("#timer-note").textContent = "Một phiên ngắn — một bước tiến dài.";
 });
 
+if (!data.blocksStartTime) {
+  const now = new Date();
+  const rounded = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 5) * 5;
+  data.blocksStartTime = formatClock(rounded);
+  saveData();
+}
+$("#block-start-time").value = data.blocksStartTime;
 initializeTaskReminders();
 renderToday();
 renderTasks();
 renderConditions();
 renderStatus();
 renderLoop();
+renderBlocks();
 renderTimer();
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") scheduleTaskReminders();
