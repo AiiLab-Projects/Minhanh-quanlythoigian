@@ -907,6 +907,111 @@ $("#export-diagram").addEventListener("click", () => {
   showToast("Đã lưu lưu đồ sản phẩm về máy.");
 });
 
+function buildOverviewSvg() {
+  const width = 1080;
+  const height = 1340;
+  const parts = [
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Arial, sans-serif">`,
+    `<rect width="${width}" height="${height}" fill="#ffffff"/>`,
+    `<defs><marker id="overview-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#9fb1a1"/></marker></defs>`,
+    `<text x="40" y="34" font-size="12" font-weight="700" fill="#91a598" letter-spacing="1.5">LƯU ĐỒ QUẢN LÝ VIỆC HỌC — CHẬMLẠI</text>`,
+    `<rect x="260" y="54" width="560" height="70" rx="35" fill="#f4f8f4" stroke="#bcd4c1"/>`,
+    `<text x="540" y="82" text-anchor="middle" font-size="9" font-weight="700" fill="#91a598" letter-spacing="1">MỤC TIÊU</text>`,
+    `<text x="540" y="104" text-anchor="middle" font-size="13" font-weight="700" fill="#414b45">Ghi việc → xếp khung giờ → theo dõi đến khi hoàn thành</text>`,
+    `<rect x="40" y="180" width="660" height="1040" rx="14" fill="#fcfdfb" stroke="#eff1ed"/>`,
+    `<rect x="720" y="180" width="320" height="570" rx="14" fill="#fcfdfb" stroke="#eff1ed"/>`,
+    `<text x="64" y="212" font-size="11" font-weight="700" fill="#6f8f78">LUỒNG CHÍNH · VIỆC HỌC</text>`,
+    `<text x="742" y="212" font-size="10" font-weight="700" fill="#6f8f78">HỖ TRỢ · THỜI GIAN MXH</text>`,
+    `<path d="M540 124 V150 H370 V176" fill="none" stroke="#9fb1a1" stroke-width="1.5" marker-end="url(#overview-arrow)"/>`,
+    `<path d="M540 124 V150 H880 V176" fill="none" stroke="#9fb1a1" stroke-width="1.5" marker-end="url(#overview-arrow)"/>`,
+  ];
+  const addNode = (x, y, w, h, step, title, lines, fill, stroke) => {
+    parts.push(
+      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}"/>`,
+      `<text x="${x + 14}" y="${y + 23}" font-size="8" font-weight="700" fill="#91a598" letter-spacing=".8">${escapeXml(step)}</text>`,
+      `<text x="${x + 14}" y="${y + 46}" font-size="12" font-weight="700" fill="#414b45">${escapeXml(title)}</text>`,
+    );
+    lines.forEach((line, index) => {
+      parts.push(`<text x="${x + 14}" y="${y + 70 + index * 17}" font-size="9.5" fill="#858e88">${escapeXml(line)}</text>`);
+    });
+  };
+  const addArrow = (x, y1, y2) => {
+    parts.push(`<path d="M${x} ${y1} V${y2}" fill="none" stroke="#9fb1a1" stroke-width="1.5" marker-end="url(#overview-arrow)"/>`);
+  };
+
+  addNode(74, 238, 592, 112, "1 · GHI VIỆC", "Tạo việc cần làm", [
+    "Ghi tên việc và ghi chú; việc mới bắt đầu ở trạng thái “Chưa thực hiện”.",
+  ], "#ffffff", "#dfe8df");
+  addArrow(370, 350, 380);
+  addNode(74, 382, 592, 132, "2 · CHIA VIỆC & ƯỚC LƯỢNG", "Chia việc thành các khối nhỏ", [
+    "Đặt thời lượng, đầu vào/đầu ra, việc cần làm trước",
+    "và phần cần tự học.",
+  ], "#ffffff", "#dfe8df");
+  addArrow(370, 514, 544);
+  addNode(74, 546, 592, 132, "3 · XẾP GIỜ", "Đặt giờ bắt đầu kế hoạch", [
+    "Ứng dụng sắp theo phụ thuộc và tính giờ bắt đầu–kết thúc",
+    "dự kiến cho từng khối.",
+  ], "#ffffff", "#dfe8df");
+  addArrow(370, 678, 708);
+  addNode(74, 710, 592, 132, "4 · THỰC HIỆN", "Tập trung vào khối tiếp theo", [
+    "Dùng đồng hồ theo thời lượng khối hoặc phiên 25 phút.",
+    "Khung giờ là dự kiến; ứng dụng không tự đo thời gian làm thực tế.",
+  ], "#f8f6fc", "#dad3eb");
+  addArrow(370, 842, 870);
+  parts.push(
+    `<polygon points="370,870 455,925 370,980 285,925" fill="#fdfaf2" stroke="#d9c99f"/>`,
+    `<text x="370" y="922" text-anchor="middle" font-size="9.5" font-weight="700" fill="#796a4d">Hoàn thành</text>`,
+    `<text x="370" y="936" text-anchor="middle" font-size="9.5" font-weight="700" fill="#796a4d">công việc?</text>`,
+    `<path d="M370 980 V1002 H220 V1026" fill="none" stroke="#9fb1a1" stroke-width="1.5" marker-end="url(#overview-arrow)"/>`,
+    `<path d="M370 980 V1002 H520 V1026" fill="none" stroke="#9fb1a1" stroke-width="1.5" marker-end="url(#overview-arrow)"/>`,
+    `<text x="220" y="1019" text-anchor="middle" font-size="8" font-weight="700" fill="#6f8f78">CÓ</text>`,
+    `<text x="520" y="1019" text-anchor="middle" font-size="8" font-weight="700" fill="#9b8055">CHƯA</text>`,
+  );
+  addNode(74, 1030, 292, 152, "CÓ · HOÀN THÀNH", "Đánh dấu “Xong”", [
+    "Cập nhật tiến độ; chuyển sang",
+    "việc/khối tiếp theo nếu còn.",
+  ], "#f7fbf7", "#c9ddcd");
+  addNode(374, 1030, 292, 152, "CHƯA · CÒN DỞ", "Đánh dấu “Đang thực hiện”", [
+    "Nhắc lặp đến khi hoàn thành;",
+    "quay lại đúng việc đó.",
+    "Nhắc khi trang đang mở.",
+  ], "#fdfaf3", "#e8d7b4");
+  parts.push(
+    `<path d="M520 1030 C690 960 690 820 666 780" fill="none" stroke="#b9a878" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#overview-arrow)"/>`,
+    `<path d="M220 1182 V1212 H540 V1230" fill="none" stroke="#b8c8ba" stroke-width="1.5" marker-end="url(#overview-arrow)"/>`,
+  );
+  addNode(742, 238, 276, 148, "GHI NHẬN THỦ CÔNG", "Sau khi dùng ứng dụng", [
+    "Chọn nền tảng và nhập số phút",
+    "đã dùng trong ngày.",
+  ], "#f4f8f4", "#bcd4c1");
+  addArrow(880, 386, 420);
+  addNode(742, 422, 276, 148, "XEM LẠI", "Nhìn lại các lần sử dụng", [
+    "Các ghi nhận được lưu trên",
+    "thiết bị để xem lại thói quen.",
+  ], "#ffffff", "#dfe8df");
+  parts.push(
+    `<text x="880" y="612" text-anchor="middle" font-size="9" fill="#858e88">Không làm gián đoạn luồng học</text>`,
+    `<rect x="240" y="1234" width="600" height="82" rx="12" fill="#f6f7f2" stroke="#e5e9e3"/>`,
+    `<text x="540" y="1262" text-anchor="middle" font-size="9" font-weight="700" fill="#6f8f78" letter-spacing=".8">KHI HOÀN THÀNH · XEM TIẾN ĐỘ</text>`,
+    `<text x="540" y="1284" text-anchor="middle" font-size="9" fill="#858e88">Chọn việc tiếp theo hoặc chuẩn bị lịch học tiếp theo.</text>`,
+    `</svg>`,
+  );
+  return parts.join("");
+}
+
+$("#export-overview").addEventListener("click", () => {
+  const blob = new Blob([buildOverviewSvg()], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `luu-do-tong-quan-${todayKey}.svg`;
+  document.body.append(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  showToast("Đã lưu lưu đồ tổng quan về máy.");
+});
+
 $("#block-form").addEventListener("submit", (event) => {
   event.preventDefault();
   const name = $("#block-name").value.trim();

@@ -21,6 +21,7 @@
         <p class="sidebar-label">KHÔNG GIAN CỦA BẠN</p>
         <nav class="navigation" aria-label="Điều hướng chính">
           <a class="nav-link active" href="#tracking"><span aria-hidden="true">◷</span> Ghi thời gian</a>
+          <a class="nav-link" href="#overview"><span aria-hidden="true">◇</span> Lưu đồ tổng quan</a>
           <a class="nav-link" href="#task-list"><span aria-hidden="true">☷</span> DANH SÁCH</a>
           <a class="nav-link" href="#blocks"><span aria-hidden="true">▦</span> Khối &amp; thời gian</a>
           <a class="nav-link" href="#focus"><span aria-hidden="true">◎</span> Tập trung</a>
@@ -68,6 +69,78 @@
               <button class="primary-button" type="submit">Thêm thời gian <span aria-hidden="true">＋</span></button>
             </form>
             <div class="entry-list" id="entry-list" aria-live="polite"></div>
+          </article>
+        </section>
+
+        <section class="app-view" id="overview" data-view="overview" aria-labelledby="overview-title">
+          <article class="card overview-card">
+            <div class="section-heading">
+              <div><p class="card-label">LUỒNG SỬ DỤNG</p><h2 id="overview-title">Lưu đồ tổng quan</h2></div>
+              <button type="button" class="ghost-button" id="export-overview">Tải lưu đồ (.svg)</button>
+            </div>
+            <p class="section-description">Luồng chính tập trung vào việc học: ghi việc, sắp khung giờ và theo dõi đến khi hoàn thành. Ghi thời gian mạng xã hội là chức năng hỗ trợ riêng.</p>
+            <div class="overview-start-node">MỤC TIÊU <strong>Ghi việc → xếp khung giờ → theo dõi đến khi hoàn thành</strong></div>
+            <div class="overview-fork" aria-hidden="true">↓ <span>Luồng học tập chính · chức năng theo dõi MXH ở bên cạnh</span></div>
+            <div class="overview-lanes" id="overview-flow" aria-label="Lưu đồ quản lý việc học, có chức năng theo dõi mạng xã hội hỗ trợ">
+              <section class="overview-lane overview-work-lane" aria-labelledby="work-flow-title">
+                <h3 id="work-flow-title">LUỒNG CHÍNH · VIỆC HỌC</h3>
+                <div class="overview-node">
+                  <span class="overview-step">1 · GHI VIỆC</span>
+                  <strong>Tạo việc cần làm</strong>
+                  <small>Ghi tên việc và ghi chú. Việc mới bắt đầu ở trạng thái “Chưa thực hiện”.</small>
+                </div>
+                <div class="overview-connector" aria-hidden="true">↓</div>
+                <div class="overview-node">
+                  <span class="overview-step">2 · CHIA VIỆC &amp; ƯỚC LƯỢNG</span>
+                  <strong>Chia việc thành các khối nhỏ</strong>
+                  <small>Đặt thời lượng, đầu vào/đầu ra, việc cần làm trước và phần cần tự học.</small>
+                </div>
+                <div class="overview-connector" aria-hidden="true">↓</div>
+                <div class="overview-node">
+                  <span class="overview-step">3 · XẾP GIỜ</span>
+                  <strong>Đặt giờ bắt đầu kế hoạch</strong>
+                  <small>Ứng dụng sắp theo phụ thuộc và tính giờ bắt đầu–kết thúc dự kiến cho từng khối.</small>
+                </div>
+                <div class="overview-connector" aria-hidden="true">↓</div>
+                <div class="overview-node overview-focus">
+                  <span class="overview-step">4 · THỰC HIỆN</span>
+                  <strong>Tập trung vào khối tiếp theo</strong>
+                  <small>Dùng đồng hồ theo thời lượng khối hoặc phiên 25 phút. Khung giờ là dự kiến; ứng dụng không tự đo thời gian làm thực tế.</small>
+                </div>
+                <div class="overview-connector" aria-hidden="true">↓</div>
+                <div class="overview-decision"><span>Hoàn thành công việc?</span></div>
+                <div class="overview-outcomes">
+                  <div class="overview-outcome overview-done">
+                    <span class="overview-branch">CÓ</span>
+                    <strong>Đánh dấu “Xong”</strong>
+                    <small>Cập nhật tiến độ; chuyển sang việc/khối tiếp theo nếu còn.</small>
+                  </div>
+                  <div class="overview-outcome overview-pending">
+                    <span class="overview-branch">CHƯA</span>
+                    <strong>Đánh dấu “Đang thực hiện”</strong>
+                    <small>Nhắc lặp lại đến khi đánh dấu hoàn thành; quay lại đúng việc đó. Nhắc chỉ hiện khi trang đang mở.</small>
+                  </div>
+                </div>
+              </section>
+              <section class="overview-lane overview-usage-lane" aria-labelledby="usage-flow-title">
+                <h3 id="usage-flow-title">CHỨC NĂNG HỖ TRỢ · THỜI GIAN MXH</h3>
+                <div class="overview-node overview-usage">
+                  <span class="overview-step">GHI NHẬN THỦ CÔNG</span>
+                  <strong>Sau khi dùng ứng dụng</strong>
+                  <small>Chọn nền tảng, nhập số phút đã dùng trong ngày; có thể xóa bản ghi nhập nhầm.</small>
+                </div>
+                <div class="overview-connector" aria-hidden="true">↓</div>
+                <div class="overview-node">
+                  <span class="overview-step">XEM LẠI</span>
+                  <strong>Nhìn lại các lần sử dụng</strong>
+                  <small>Các ghi nhận lưu trên thiết bị để bạn tự xem lại thói quen.</small>
+                </div>
+              </section>
+            </div>
+            <div class="overview-merge" aria-label="Xem lại và điều chỉnh kế hoạch">
+              <span>KHI HOÀN THÀNH · XEM TIẾN ĐỘ</span>
+              Xem lại trạng thái các việc, rồi chọn việc tiếp theo hoặc chuẩn bị lịch học tiếp theo. Dữ liệu được lưu cục bộ trên thiết bị.
+            </div>
           </article>
         </section>
 
