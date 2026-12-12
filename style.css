@@ -171,6 +171,13 @@ h2, p { margin-top: 0; }
 .overview-block-index { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #f1f4ed; color: #7a897d; font-size: 8px; font-weight: 800; }
 .overview-block strong { color: #515a54; font-size: 9px; }
 .overview-block span { color: #929b94; font-size: 8px; white-space: nowrap; }
+.overview-status-list { display: grid; gap: 7px; }
+.overview-status { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 7px; padding: 8px; border: 1px solid #edf0ea; border-radius: 8px; background: #fff; }
+.overview-status strong { min-width: 0; overflow: hidden; color: #515a54; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.overview-status-badge { padding: 4px 6px; border-radius: 999px; font-size: 8px; font-weight: 700; white-space: nowrap; }
+.overview-status-badge.complete { background: #eef5ef; color: #66866e; }
+.overview-status-badge.in-progress { background: #f2eff9; color: #77709a; }
+.overview-status-badge.not-started { background: #f6f2e9; color: #9b8055; }
 .overview-stage-action { background: #f9faf7; }
 .overview-action { display: grid; gap: 4px; margin-bottom: 7px; padding: 9px; border: 1px solid #edf0ea; border-radius: 8px; background: #fff; }
 .overview-action strong { color: #515a54; font-size: 10px; }

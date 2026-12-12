@@ -97,6 +97,23 @@ function loadData() {
 
 let data = loadData();
 
+function getOrderedTasks() {
+  return data.tasks
+    .map((task, originalIndex) => ({ task, originalIndex }))
+    .sort((left, right) => {
+      const leftTime = /^\d{2}:\d{2}$/.test(left.task.startTime) ? left.task.startTime : "";
+      const rightTime = /^\d{2}:\d{2}$/.test(right.task.startTime) ? right.task.startTime : "";
+      if (leftTime && rightTime) {
+        const comparison = leftTime.localeCompare(rightTime);
+        return comparison !== 0 ? comparison : left.originalIndex - right.originalIndex;
+      }
+      if (leftTime) return -1;
+      if (rightTime) return 1;
+      return left.originalIndex - right.originalIndex;
+    })
+    .map(({ task }) => task);
+}
+
 function syncTaskDependentData() {
   if (data.tasks.length > 0) return false;
 
@@ -230,7 +247,8 @@ function renderTasks() {
 function renderOverview() {
   const taskList = $("#overview-task-list");
   const blockList = $("#overview-block-list");
-  if (!taskList || !blockList) return;
+  const statusList = $("#overview-status-list");
+  if (!taskList || !blockList || !statusList) return;
 
   taskList.replaceChildren();
   data.tasks.forEach((task) => {
@@ -261,24 +279,51 @@ function renderOverview() {
   }
 
   blockList.replaceChildren();
-  data.blocks.forEach((block, index) => {
+  getOrderedTasks().forEach((task, index) => {
     const item = document.createElement("div");
     item.className = "overview-block";
     const number = document.createElement("span");
     number.className = "overview-block-index";
     number.textContent = String(index + 1).padStart(2, "0");
     const title = document.createElement("strong");
-    title.textContent = block.name;
+    title.textContent = task.title;
     const minutes = document.createElement("span");
-    minutes.textContent = `${block.minutes} phút`;
+    if (task.startTime && task.endTime) {
+      minutes.textContent = `${task.startTime} — ${task.endTime}`;
+    } else if (task.startTime) {
+      minutes.textContent = `Từ ${task.startTime}`;
+    } else if (task.endTime) {
+      minutes.textContent = `Đến ${task.endTime}`;
+    } else {
+      minutes.textContent = "Chưa chọn giờ";
+    }
     item.append(number, title, minutes);
     blockList.append(item);
   });
-  if (!data.blocks.length) {
+  if (!data.tasks.length) {
     const empty = document.createElement("div");
     empty.className = "overview-empty";
-    empty.textContent = "Chưa có khối thời gian";
+    empty.textContent = "Chưa có công việc để sắp xếp";
     blockList.append(empty);
+  }
+
+  statusList.replaceChildren();
+  getOrderedTasks().forEach((task) => {
+    const item = document.createElement("div");
+    item.className = "overview-status";
+    const title = document.createElement("strong");
+    title.textContent = task.title;
+    const status = document.createElement("span");
+    status.className = `overview-status-badge ${task.status}`;
+    status.textContent = TASK_STATUS_LABELS[task.status] || TASK_STATUS_LABELS["not-started"];
+    item.append(title, status);
+    statusList.append(item);
+  });
+  if (!data.tasks.length) {
+    const empty = document.createElement("div");
+    empty.className = "overview-empty";
+    empty.textContent = "Chưa có công việc để theo dõi";
+    statusList.append(empty);
   }
 }
 
@@ -1028,8 +1073,8 @@ function buildOverviewSvg() {
   };
 
   stage(40, 350, "Ghi các việc cụ thể", "01");
-  stage(430, 280, "Chia thành khối mẫu", "02");
-  stage(750, 290, "Làm và theo dõi", "03");
+  stage(430, 280, "Sắp xếp công việc từ đầu đến cuối", "02");
+  stage(750, 290, "Tên công việc và trạng thái", "03");
   parts.push(
     `<text x="395" y="347" text-anchor="middle" font-size="22" fill="#a5b3a7">→</text>`,
     `<text x="725" y="347" text-anchor="middle" font-size="22" fill="#a5b3a7">→</text>`,
@@ -1055,28 +1100,40 @@ function buildOverviewSvg() {
     }
   });
 
-  data.blocks.forEach((block, index) => {
+  getOrderedTasks().forEach((task, index) => {
     const y = 168 + index * 92;
+    let timeLabel = "Chưa chọn giờ";
+    if (task.startTime && task.endTime) timeLabel = `${task.startTime} — ${task.endTime}`;
+    else if (task.startTime) timeLabel = `Từ ${task.startTime}`;
+    else if (task.endTime) timeLabel = `Đến ${task.endTime}`;
     parts.push(
       `<circle cx="455" cy="${y + 28}" r="14" fill="#f1f4ed"/>`,
       `<text x="455" y="${y + 32}" text-anchor="middle" font-size="8" font-weight="700" fill="#7a897d">${String(index + 1).padStart(2, "0")}</text>`,
       `<rect x="478" y="${y}" width="214" height="56" rx="8" fill="#ffffff" stroke="#edf0ea"/>`,
-      `<text x="490" y="${y + 23}" font-size="9.5" font-weight="700" fill="#515a54">${escapeXml(block.name.slice(0, 22))}</text>`,
-      `<text x="490" y="${y + 43}" font-size="8.5" fill="#929b94">${block.minutes} phút</text>`,
+      `<text x="490" y="${y + 23}" font-size="9.5" font-weight="700" fill="#515a54">${escapeXml(task.title.slice(0, 22))}</text>`,
+      `<text x="490" y="${y + 43}" font-size="8.5" fill="#66866e">${escapeXml(timeLabel)}</text>`,
     );
   });
 
+  getOrderedTasks().forEach((task, index) => {
+    const y = 168 + index * 92;
+    const status = TASK_STATUS_LABELS[task.status] || TASK_STATUS_LABELS["not-started"];
+    const fill = task.status === "complete" ? "#eef5ef" : task.status === "in-progress" ? "#f2eff9" : "#f6f2e9";
+    const color = task.status === "complete" ? "#66866e" : task.status === "in-progress" ? "#77709a" : "#9b8055";
+    parts.push(
+      `<rect x="768" y="${y}" width="254" height="56" rx="8" fill="#ffffff" stroke="#edf0ea"/>`,
+      `<text x="782" y="${y + 23}" font-size="9.5" font-weight="700" fill="#515a54">${escapeXml(task.title.slice(0, 22))}</text>`,
+      `<rect x="782" y="${y + 32}" width="112" height="16" rx="8" fill="${fill}"/>`,
+      `<text x="838" y="${y + 43}" text-anchor="middle" font-size="8" font-weight="700" fill="${color}">${escapeXml(status)}</text>`,
+    );
+  });
+
+  if (!data.tasks.length) {
+    parts.push(`<rect x="768" y="168" width="254" height="56" rx="8" fill="#ffffff" stroke="#dde5df"/>`,
+      `<text x="895" y="201" text-anchor="middle" font-size="9" fill="#929b94">Chưa có công việc để theo dõi</text>`);
+  }
+
   parts.push(
-    `<rect x="768" y="168" width="254" height="82" rx="8" fill="#ffffff" stroke="#edf0ea"/>`,
-    `<text x="782" y="194" font-size="10" font-weight="700" fill="#515a54">Xếp giờ bắt đầu</text>`,
-    `<text x="782" y="216" font-size="8.5" fill="#929b94">Tự tính giờ kết thúc theo thời lượng.</text>`,
-    `<rect x="768" y="260" width="254" height="82" rx="8" fill="#ffffff" stroke="#edf0ea"/>`,
-    `<text x="782" y="286" font-size="10" font-weight="700" fill="#515a54">Tập trung vào khối</text>`,
-    `<text x="782" y="308" font-size="8.5" fill="#929b94">Chạy đồng hồ đúng thời lượng đã đặt.</text>`,
-    `<rect x="768" y="352" width="254" height="82" rx="8" fill="#ffffff" stroke="#edf0ea"/>`,
-    `<text x="782" y="378" font-size="9" font-weight="700" fill="#929b94">Đã xong công việc?</text>`,
-    `<rect x="782" y="392" width="112" height="28" rx="7" fill="#eef5ef"/><text x="838" y="410" text-anchor="middle" font-size="9" font-weight="700" fill="#66866e">Có → Xong</text>`,
-    `<rect x="900" y="392" width="108" height="28" rx="7" fill="#fcf5e6"/><text x="954" y="410" text-anchor="middle" font-size="9" font-weight="700" fill="#9b8055">Chưa → Nhắc lại</text>`,
     `<rect x="40" y="650" width="1000" height="72" rx="10" fill="#f8faf7" stroke="#edf0ea"/>`,
     `<text x="58" y="679" font-size="8" font-weight="700" fill="#91a598" letter-spacing=".7">HỖ TRỢ RIÊNG</text>`,
     `<text x="58" y="704" font-size="11" font-weight="700" fill="#627063">Ghi thời gian mạng xã hội</text>`,

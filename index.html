@@ -78,7 +78,7 @@
               <div><p class="card-label">LƯU ĐỒ CỤ THỂ</p><h2 id="overview-title">Từ việc cần làm đến khi hoàn thành</h2></div>
               <button type="button" class="ghost-button" id="export-overview">Tải lưu đồ (.svg)</button>
             </div>
-            <p class="section-description">Lưu đồ này ghi rõ công việc đang có, thứ tự chia khối và hành động để hoàn thành.</p>
+            <p class="section-description">Lưu đồ này ghi công việc, sắp theo giờ từ đầu đến cuối và hành động để hoàn thành.</p>
             <div class="overview-flow" id="overview-flow">
               <section class="overview-stage">
                 <span class="overview-stage-number">01</span>
@@ -88,26 +88,14 @@
               <div class="overview-arrow" aria-hidden="true">→</div>
               <section class="overview-stage">
                 <span class="overview-stage-number">02</span>
-                <h3>Chia thành khối mẫu</h3>
+                <h3>Sắp xếp công việc từ đầu đến cuối</h3>
                 <div class="overview-block-list" id="overview-block-list"></div>
               </section>
               <div class="overview-arrow" aria-hidden="true">→</div>
               <section class="overview-stage overview-stage-action">
                 <span class="overview-stage-number">03</span>
-                <h3>Làm và theo dõi</h3>
-                <div class="overview-action">
-                  <strong>Xếp giờ bắt đầu</strong>
-                  <p>Tự tính giờ kết thúc theo thời lượng từng khối.</p>
-                </div>
-                <div class="overview-action">
-                  <strong>Tập trung vào khối</strong>
-                  <p>Chạy đồng hồ đúng thời lượng đã đặt.</p>
-                </div>
-                <div class="overview-decision-row">
-                  <span>Đã xong?</span>
-                  <b class="yes">Có → Xong</b>
-                  <b class="no">Chưa → Nhắc lại</b>
-                </div>
+                <h3>Tên công việc và trạng thái</h3>
+                <div class="overview-status-list" id="overview-status-list"></div>
               </section>
             </div>
             <aside class="overview-support">
