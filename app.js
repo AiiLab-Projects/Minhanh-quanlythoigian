@@ -8,6 +8,11 @@ const TASK_STATUS_LABELS = {
   "in-progress": "Đang thực hiện",
   complete: "Xong",
 };
+const TASK_PRIORITY_LABELS = {
+  red: "Nghiêm trọng",
+  yellow: "Làm sau khi đỏ hoàn thành",
+  green: "Hoàn thành",
+};
 const DEFAULT_TASKS = [
   { id: "math-homework", title: "Học Toán", description: "Làm bài tập trang 25.", status: "not-started" },
   { id: "literature", title: "Học Văn", description: "Soạn bài Ngữ văn.", status: "not-started" },
@@ -70,6 +75,9 @@ function loadData() {
           status: Object.prototype.hasOwnProperty.call(TASK_STATUS_LABELS, task.status)
             ? task.status
             : task.completed === true ? "complete" : "not-started",
+          priority: Object.prototype.hasOwnProperty.call(TASK_PRIORITY_LABELS, task.priority)
+            ? task.priority
+            : task.status === "complete" ? "green" : task.status === "in-progress" ? "yellow" : "red",
           reminderAt: Number.isFinite(task.reminderAt) ? task.reminderAt : null,
         }))
       : DEFAULT_TASKS.map((task) => ({ ...task, reminderAt: null }));
@@ -97,6 +105,29 @@ function loadData() {
 }
 
 let data = loadData();
+
+function syncTaskDependentData() {
+  if (data.tasks.length > 0) return false;
+
+  let changed = false;
+  if (data.blocks.length > 0) {
+    data.blocks = [];
+    changed = true;
+  }
+  if (data.blocksStartTime) {
+    data.blocksStartTime = "";
+    changed = true;
+  }
+  data.tasks.forEach((task) => {
+    if (task.reminderAt !== null) {
+      task.reminderAt = null;
+      changed = true;
+    }
+  });
+  return changed;
+}
+
+if (syncTaskDependentData()) saveData();
 
 function getReminderIntervalMs() {
   return data.reminderIntervalMinutes * 60 * 1000;
@@ -159,15 +190,29 @@ function renderToday() {
 function renderTasks() {
   const list = $("#task-list-items");
   list.replaceChildren();
+  if (!data.tasks.length) {
+    const empty = document.createElement("li");
+    empty.className = "empty-state";
+    empty.textContent = "Chưa có công việc nào trong danh sách.";
+    list.append(empty);
+    return;
+  }
   data.tasks.forEach((task) => {
     const item = document.createElement("li");
     item.className = "task-item";
     const content = document.createElement("div");
     content.className = "task-content";
+    const heading = document.createElement("div");
+    heading.className = "task-heading";
+    const dot = document.createElement("span");
+    dot.className = `task-priority-dot ${task.priority || "red"}`;
+    dot.title = TASK_PRIORITY_LABELS[task.priority || "red"];
+    dot.setAttribute("aria-label", TASK_PRIORITY_LABELS[task.priority || "red"]);
     const title = document.createElement("span");
     title.className = "task-title";
     title.textContent = task.title;
-    content.append(title);
+    heading.append(dot, title);
+    content.append(heading);
     if (task.description) {
       const description = document.createElement("span");
       description.className = "task-description";
@@ -186,6 +231,21 @@ function renderTasks() {
       }
       content.append(time);
     }
+    const priority = document.createElement("select");
+    priority.className = "task-priority-select";
+    priority.dataset.taskId = task.id;
+    priority.setAttribute("aria-label", `Mức công việc ${task.title}`);
+    Object.entries(TASK_PRIORITY_LABELS).forEach(([value, label]) => {
+      const option = document.createElement("option");
+      option.value = value;
+      option.textContent = `● ${label}`;
+      option.selected = (task.priority || "red") === value;
+      priority.append(option);
+    });
+    priority.addEventListener("change", (event) => {
+      updateTaskPriority(task.id, event.target.value);
+    });
+    content.append(priority);
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "delete-task";
@@ -209,19 +269,19 @@ function renderOverview() {
   const blockList = $("#overview-block-list");
   if (!taskList || !blockList) return;
 
-  const tasksToShow = data.tasks.length ? data.tasks : DEFAULT_TASKS;
-  const blocksToShow = data.blocks.length ? data.blocks : DEFAULT_BLOCKS;
-
   taskList.replaceChildren();
-  tasksToShow.forEach((task) => {
+  data.tasks.forEach((task) => {
     const item = document.createElement("div");
     item.className = "overview-task";
     item.dataset.status = task.status;
+    const dot = document.createElement("span");
+    dot.className = `task-priority-dot ${task.priority || "red"}`;
+    dot.title = TASK_PRIORITY_LABELS[task.priority || "red"];
     const title = document.createElement("strong");
     title.textContent = task.title;
     const status = document.createElement("span");
     status.textContent = TASK_STATUS_LABELS[task.status] || TASK_STATUS_LABELS["not-started"];
-    item.append(title, status);
+    item.append(dot, title, status);
     if (task.startTime || task.endTime) {
       const time = document.createElement("span");
       time.className = "overview-task-time";
@@ -236,9 +296,15 @@ function renderOverview() {
     }
     taskList.append(item);
   });
+  if (!data.tasks.length) {
+    const empty = document.createElement("div");
+    empty.className = "overview-empty";
+    empty.textContent = "Chưa có công việc trong danh sách";
+    taskList.append(empty);
+  }
 
   blockList.replaceChildren();
-  blocksToShow.forEach((block, index) => {
+  data.blocks.forEach((block, index) => {
     const item = document.createElement("div");
     item.className = "overview-block";
     const number = document.createElement("span");
@@ -251,6 +317,12 @@ function renderOverview() {
     item.append(number, title, minutes);
     blockList.append(item);
   });
+  if (!data.blocks.length) {
+    const empty = document.createElement("div");
+    empty.className = "overview-empty";
+    empty.textContent = "Chưa có khối thời gian";
+    blockList.append(empty);
+  }
 }
 
 function removeTask(id) {
@@ -260,7 +332,30 @@ function removeTask(id) {
     showToast("Không thể xóa công việc.");
     return;
   }
+
+  function updateTaskPriority(id, priority) {
+    if (!Object.prototype.hasOwnProperty.call(TASK_PRIORITY_LABELS, priority)) return;
+    const task = data.tasks.find((item) => item.id === id);
+    if (!task) return;
+    task.priority = priority;
+    task.status = priority === "green" ? "complete" : priority === "yellow" ? "in-progress" : "not-started";
+    task.reminderAt = task.status === "complete" ? null : Date.now() + getReminderIntervalMs();
+    saveData();
+    renderTasks();
+    renderOverview();
+    renderConditions();
+    renderStatus();
+    renderLoop();
+    scheduleTaskReminders();
+    showToast(`Đã đổi mức công việc: ${TASK_PRIORITY_LABELS[priority]}.`);
+  }
   data.tasks.splice(taskIndex, 1);
+  syncTaskDependentData();
+  if (!data.tasks.length) {
+    stopTimer();
+    timerSeconds = DEFAULT_TIMER_SECONDS;
+    $("#timer-note").textContent = "Một phiên ngắn — một bước tiến dài.";
+  }
   saveData();
   renderTasks();
   renderOverview();
@@ -975,8 +1070,6 @@ $("#export-diagram").addEventListener("click", () => {
 function buildOverviewSvg() {
   const width = 1080;
   const height = 760;
-  const tasksToShow = data.tasks.length ? data.tasks : DEFAULT_TASKS;
-  const blocksToShow = data.blocks.length ? data.blocks : DEFAULT_BLOCKS;
   const parts = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Arial, sans-serif">`,
     `<rect width="${width}" height="${height}" fill="#ffffff"/>`,
@@ -1001,7 +1094,7 @@ function buildOverviewSvg() {
     `<text x="725" y="347" text-anchor="middle" font-size="22" fill="#a5b3a7">→</text>`,
   );
 
-  tasksToShow.forEach((task, index) => {
+  data.tasks.forEach((task, index) => {
     const column = index % 2;
     const row = Math.floor(index / 2);
     const x = 58 + column * 166;
@@ -1015,7 +1108,7 @@ function buildOverviewSvg() {
     );
   });
 
-  blocksToShow.forEach((block, index) => {
+  data.blocks.forEach((block, index) => {
     const y = 168 + index * 92;
     parts.push(
       `<circle cx="455" cy="${y + 28}" r="14" fill="#f1f4ed"/>`,
@@ -1280,8 +1373,13 @@ $("#task-form").addEventListener("submit", (event) => {
     description: $("#task-description").value.trim(),
     startTime,
     endTime,
-    status: "not-started",
-    reminderAt: Date.now() + getReminderIntervalMs(),
+    priority: $("#task-priority").value,
+    status: $("#task-priority").value === "green"
+      ? "complete"
+      : $("#task-priority").value === "yellow"
+        ? "in-progress"
+        : "not-started",
+    reminderAt: $("#task-priority").value === "green" ? null : Date.now() + getReminderIntervalMs(),
   });
   saveData();
   renderTasks();
@@ -1307,8 +1405,11 @@ $("#conditions-body").addEventListener("change", (event) => {
     return;
   }
   task.status = event.target.value;
+  task.priority = task.status === "complete" ? "green" : task.status === "in-progress" ? "yellow" : "red";
   task.reminderAt = task.status === "complete" ? null : Date.now() + getReminderIntervalMs();
   saveData();
+  renderTasks();
+  renderOverview();
   renderConditions();
   renderOverview();
   renderStatus();
@@ -1368,7 +1469,7 @@ $("#timer-reset").addEventListener("click", () => {
   $("#timer-note").textContent = "Một phiên ngắn — một bước tiến dài.";
 });
 
-if (!data.blocksStartTime) {
+if (!data.blocksStartTime && data.tasks.length && data.blocks.length) {
   const now = new Date();
   const rounded = Math.ceil((now.getHours() * 60 + now.getMinutes()) / 5) * 5;
   data.blocksStartTime = formatClock(rounded);
