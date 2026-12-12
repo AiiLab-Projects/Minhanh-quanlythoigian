@@ -236,12 +236,9 @@ function renderOverview() {
   data.tasks.forEach((task) => {
     const item = document.createElement("div");
     item.className = "overview-task";
-    item.dataset.status = task.status;
     const title = document.createElement("strong");
     title.textContent = task.title;
-    const status = document.createElement("span");
-    status.textContent = TASK_STATUS_LABELS[task.status] || TASK_STATUS_LABELS["not-started"];
-    item.append(title, status);
+    item.append(title);
     if (task.startTime || task.endTime) {
       const time = document.createElement("span");
       time.className = "overview-task-time";
@@ -1048,8 +1045,14 @@ function buildOverviewSvg() {
     parts.push(
       `<rect x="${x}" y="${y}" width="158" height="68" rx="8" fill="${fill}" stroke="${stroke}"/>`,
       `<text x="${x + 10}" y="${y + 25}" font-size="10" font-weight="700" fill="#515a54">${escapeXml(task.title.slice(0, 20))}</text>`,
-      `<text x="${x + 10}" y="${y + 48}" font-size="8.5" fill="#929b94">${escapeXml(TASK_STATUS_LABELS[task.status] || "Chưa thực hiện")}</text>`,
     );
+    let timeLabel = "";
+    if (task.startTime && task.endTime) timeLabel = `${task.startTime} — ${task.endTime}`;
+    else if (task.startTime) timeLabel = `Từ ${task.startTime}`;
+    else if (task.endTime) timeLabel = `Đến ${task.endTime}`;
+    if (timeLabel) {
+      parts.push(`<text x="${x + 10}" y="${y + 48}" font-size="8.5" fill="#66866e">${escapeXml(timeLabel)}</text>`);
+    }
   });
 
   data.blocks.forEach((block, index) => {
