@@ -9,13 +9,13 @@ const TASK_STATUS_LABELS = {
   complete: "Xong",
 };
 const DEFAULT_TASKS = [
-  { id: "math-homework", title: "Học Toán", description: "Làm bài tập trang 25.", status: "not-started" },
-  { id: "literature", title: "Học Văn", description: "Soạn bài Ngữ văn.", status: "not-started" },
-  { id: "english-vocabulary", title: "Học tiếng Anh", description: "Học 20 từ vựng.", status: "not-started" },
-  { id: "tidy-room", title: "Dọn phòng", description: "Sắp xếp bàn học.", status: "not-started" },
-  { id: "exercise", title: "Tập thể dục", description: "Chạy bộ 15 phút.", status: "not-started" },
-  { id: "reading", title: "Đọc sách", description: "Đọc 10 trang sách.", status: "not-started" },
-  { id: "homework", title: "Làm bài tập về nhà", description: "", status: "not-started" },
+  { id: "math-homework", title: "Học Toán", status: "not-started" },
+  { id: "literature", title: "Học Văn", status: "not-started" },
+  { id: "english-vocabulary", title: "Học tiếng Anh", status: "not-started" },
+  { id: "tidy-room", title: "Dọn phòng", status: "not-started" },
+  { id: "exercise", title: "Tập thể dục", status: "not-started" },
+  { id: "reading", title: "Đọc sách", status: "not-started" },
+  { id: "homework", title: "Làm bài tập về nhà", status: "not-started" },
 ];
 const DEFAULT_BLOCKS = [
   { id: "block-topic", name: "Chọn đề tài", input: "Mục tiêu, sở thích", output: "Một câu đề tài", minutes: 15, deps: [], selfLearn: false },
@@ -64,7 +64,6 @@ function loadData() {
         .map((task) => ({
           id: task.id,
           title: task.title,
-          description: typeof task.description === "string" ? task.description : "",
           startTime: /^\d{2}:\d{2}$/.test(task.startTime) ? task.startTime : "",
           endTime: /^\d{2}:\d{2}$/.test(task.endTime) ? task.endTime : "",
           status: Object.prototype.hasOwnProperty.call(TASK_STATUS_LABELS, task.status)
@@ -198,12 +197,6 @@ function renderTasks() {
     title.className = "task-title";
     title.textContent = task.title;
     content.append(title);
-    if (task.description) {
-      const description = document.createElement("span");
-      description.className = "task-description";
-      description.textContent = task.description;
-      content.append(description);
-    }
     if (task.startTime || task.endTime) {
       const time = document.createElement("span");
       time.className = "task-time";
@@ -1321,7 +1314,6 @@ $("#task-form").addEventListener("submit", (event) => {
   data.tasks.push({
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     title,
-    description: $("#task-description").value.trim(),
     startTime,
     endTime,
     status: "not-started",

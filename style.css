@@ -70,7 +70,6 @@ h2, p { margin-top: 0; }
 .task-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 12px; border: 1px solid #eff1ed; border-radius: 9px; background: #f8faf7; }
 .task-content { display: grid; min-width: 0; gap: 4px; }
 .task-title { color: #515a54; font-size: 11px; font-weight: 700; }
-.task-description { color: #929b94; font-size: 10px; line-height: 1.5; }
 .task-time { display: inline-flex; width: fit-content; margin-top: 2px; padding: 4px 7px; border-radius: 999px; background: #eef4ef; color: #66866e; font-size: 9px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .task-heading { display: flex; align-items: center; gap: 7px; }
 .overview-empty { display: grid; place-items: center; min-height: 54px; border: 1px dashed #dde5df; border-radius: 8px; color: #a0a79f; font-size: 9px; text-align: center; }
