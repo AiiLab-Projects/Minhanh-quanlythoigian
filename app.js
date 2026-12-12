@@ -248,7 +248,9 @@ function renderOverview() {
   const taskList = $("#overview-task-list");
   const blockList = $("#overview-block-list");
   const statusList = $("#overview-status-list");
-  if (!taskList || !blockList || !statusList) return;
+  const resultSummary = $("#overview-result-summary");
+  const resultList = $("#overview-result-list");
+  if (!taskList || !blockList || !statusList || !resultSummary || !resultList) return;
 
   taskList.replaceChildren();
   data.tasks.forEach((task) => {
@@ -324,6 +326,34 @@ function renderOverview() {
     empty.className = "overview-empty";
     empty.textContent = "Chưa có công việc để theo dõi";
     statusList.append(empty);
+  }
+
+  const completedTasks = data.tasks.filter((task) => task.status === "complete").length;
+  resultSummary.replaceChildren();
+  const completed = document.createElement("strong");
+  completed.className = "overview-result-completed";
+  completed.textContent = `Đã xong: ${completedTasks}`;
+  const incomplete = document.createElement("strong");
+  incomplete.className = "overview-result-incomplete";
+  incomplete.textContent = `Chưa xong: ${data.tasks.length - completedTasks}`;
+  resultSummary.append(completed, incomplete);
+
+  resultList.replaceChildren();
+  getOrderedTasks().forEach((task) => {
+    const item = document.createElement("div");
+    item.className = `overview-result ${task.status === "complete" ? "complete" : "incomplete"}`;
+    const title = document.createElement("strong");
+    title.textContent = task.title;
+    const result = document.createElement("span");
+    result.textContent = task.status === "complete" ? "Hoàn thành" : "Chưa hoàn thành";
+    item.append(title, result);
+    resultList.append(item);
+  });
+  if (!data.tasks.length) {
+    const empty = document.createElement("div");
+    empty.className = "overview-empty";
+    empty.textContent = "Chưa có kết quả";
+    resultList.append(empty);
   }
 }
 
@@ -1072,31 +1102,33 @@ function buildOverviewSvg() {
     );
   };
 
-  stage(40, 350, "Ghi các việc cụ thể", "01");
-  stage(430, 280, "Sắp xếp công việc từ đầu đến cuối", "02");
-  stage(750, 290, "Tên công việc và trạng thái", "03");
+  stage(40, 250, "Ghi các việc cụ thể", "01");
+  stage(310, 220, "Sắp xếp công việc từ đầu đến cuối", "02");
+  stage(550, 250, "Tên công việc và trạng thái", "03");
+  stage(820, 220, "Kết quả", "04");
   parts.push(
-    `<text x="395" y="347" text-anchor="middle" font-size="22" fill="#a5b3a7">→</text>`,
-    `<text x="725" y="347" text-anchor="middle" font-size="22" fill="#a5b3a7">→</text>`,
+    `<text x="285" y="347" text-anchor="middle" font-size="18" fill="#a5b3a7">→</text>`,
+    `<text x="520" y="347" text-anchor="middle" font-size="18" fill="#a5b3a7">→</text>`,
+    `<text x="790" y="347" text-anchor="middle" font-size="18" fill="#a5b3a7">→</text>`,
   );
 
   data.tasks.forEach((task, index) => {
     const column = index % 2;
     const row = Math.floor(index / 2);
-    const x = 58 + column * 166;
+    const x = 58 + column * 112;
     const y = 168 + row * 82;
     const fill = task.status === "complete" ? "#f7fbf7" : task.status === "in-progress" ? "#faf8fd" : "#ffffff";
     const stroke = task.status === "complete" ? "#c8dcca" : task.status === "in-progress" ? "#d8d2e7" : "#edf0ea";
     parts.push(
-      `<rect x="${x}" y="${y}" width="158" height="68" rx="8" fill="${fill}" stroke="${stroke}"/>`,
-      `<text x="${x + 10}" y="${y + 25}" font-size="10" font-weight="700" fill="#515a54">${escapeXml(task.title.slice(0, 20))}</text>`,
+      `<rect x="${x}" y="${y}" width="104" height="68" rx="8" fill="${fill}" stroke="${stroke}"/>`,
+      `<text x="${x + 8}" y="${y + 25}" font-size="8.5" font-weight="700" fill="#515a54">${escapeXml(task.title.slice(0, 14))}</text>`,
     );
     let timeLabel = "";
     if (task.startTime && task.endTime) timeLabel = `${task.startTime} — ${task.endTime}`;
     else if (task.startTime) timeLabel = `Từ ${task.startTime}`;
     else if (task.endTime) timeLabel = `Đến ${task.endTime}`;
     if (timeLabel) {
-      parts.push(`<text x="${x + 10}" y="${y + 48}" font-size="8.5" fill="#66866e">${escapeXml(timeLabel)}</text>`);
+      parts.push(`<text x="${x + 8}" y="${y + 48}" font-size="7.5" fill="#66866e">${escapeXml(timeLabel)}</text>`);
     }
   });
 
@@ -1107,11 +1139,11 @@ function buildOverviewSvg() {
     else if (task.startTime) timeLabel = `Từ ${task.startTime}`;
     else if (task.endTime) timeLabel = `Đến ${task.endTime}`;
     parts.push(
-      `<circle cx="455" cy="${y + 28}" r="14" fill="#f1f4ed"/>`,
-      `<text x="455" y="${y + 32}" text-anchor="middle" font-size="8" font-weight="700" fill="#7a897d">${String(index + 1).padStart(2, "0")}</text>`,
-      `<rect x="478" y="${y}" width="214" height="56" rx="8" fill="#ffffff" stroke="#edf0ea"/>`,
-      `<text x="490" y="${y + 23}" font-size="9.5" font-weight="700" fill="#515a54">${escapeXml(task.title.slice(0, 22))}</text>`,
-      `<text x="490" y="${y + 43}" font-size="8.5" fill="#66866e">${escapeXml(timeLabel)}</text>`,
+      `<circle cx="334" cy="${y + 28}" r="14" fill="#f1f4ed"/>`,
+      `<text x="334" y="${y + 32}" text-anchor="middle" font-size="8" font-weight="700" fill="#7a897d">${String(index + 1).padStart(2, "0")}</text>`,
+      `<rect x="356" y="${y}" width="158" height="56" rx="8" fill="#ffffff" stroke="#edf0ea"/>`,
+      `<text x="368" y="${y + 23}" font-size="8.5" font-weight="700" fill="#515a54">${escapeXml(task.title.slice(0, 18))}</text>`,
+      `<text x="368" y="${y + 43}" font-size="7.5" fill="#66866e">${escapeXml(timeLabel)}</text>`,
     );
   });
 
@@ -1121,17 +1153,34 @@ function buildOverviewSvg() {
     const fill = task.status === "complete" ? "#eef5ef" : task.status === "in-progress" ? "#f2eff9" : "#f6f2e9";
     const color = task.status === "complete" ? "#66866e" : task.status === "in-progress" ? "#77709a" : "#9b8055";
     parts.push(
-      `<rect x="768" y="${y}" width="254" height="56" rx="8" fill="#ffffff" stroke="#edf0ea"/>`,
-      `<text x="782" y="${y + 23}" font-size="9.5" font-weight="700" fill="#515a54">${escapeXml(task.title.slice(0, 22))}</text>`,
-      `<rect x="782" y="${y + 32}" width="112" height="16" rx="8" fill="${fill}"/>`,
-      `<text x="838" y="${y + 43}" text-anchor="middle" font-size="8" font-weight="700" fill="${color}">${escapeXml(status)}</text>`,
+      `<rect x="566" y="${y}" width="218" height="56" rx="8" fill="#ffffff" stroke="#edf0ea"/>`,
+      `<text x="578" y="${y + 23}" font-size="8.5" font-weight="700" fill="#515a54">${escapeXml(task.title.slice(0, 24))}</text>`,
+      `<rect x="578" y="${y + 32}" width="112" height="16" rx="8" fill="${fill}"/>`,
+      `<text x="634" y="${y + 43}" text-anchor="middle" font-size="8" font-weight="700" fill="${color}">${escapeXml(status)}</text>`,
     );
   });
 
   if (!data.tasks.length) {
-    parts.push(`<rect x="768" y="168" width="254" height="56" rx="8" fill="#ffffff" stroke="#dde5df"/>`,
-      `<text x="895" y="201" text-anchor="middle" font-size="9" fill="#929b94">Chưa có công việc để theo dõi</text>`);
+    parts.push(`<rect x="566" y="168" width="218" height="56" rx="8" fill="#ffffff" stroke="#dde5df"/>`,
+      `<text x="675" y="201" text-anchor="middle" font-size="9" fill="#929b94">Chưa có công việc để theo dõi</text>`);
   }
+
+  const completedCount = data.tasks.filter((task) => task.status === "complete").length;
+  parts.push(
+    `<rect x="836" y="168" width="188" height="38" rx="8" fill="#eef5ef" stroke="#d7e5da"/>`,
+    `<text x="930" y="192" text-anchor="middle" font-size="8.5" font-weight="700" fill="#66866e">Đã xong: ${completedCount}</text>`,
+    `<rect x="836" y="212" width="188" height="38" rx="8" fill="#fbeceb" stroke="#e7cbc7"/>`,
+    `<text x="930" y="236" text-anchor="middle" font-size="8.5" font-weight="700" fill="#b56a62">Chưa xong: ${data.tasks.length - completedCount}</text>`,
+  );
+  getOrderedTasks().forEach((task, index) => {
+    const y = 266 + index * 64;
+    const complete = task.status === "complete";
+    parts.push(
+      `<rect x="836" y="${y}" width="188" height="54" rx="8" fill="#ffffff" stroke="${complete ? "#c8dcca" : "#e7cbc7"}"/>`,
+      `<text x="848" y="${y + 23}" font-size="8.5" font-weight="700" fill="#515a54">${escapeXml(task.title.slice(0, 20))}</text>`,
+      `<text x="848" y="${y + 43}" font-size="8" font-weight="700" fill="${complete ? "#66866e" : "#b56a62"}">${complete ? "Hoàn thành" : "Chưa hoàn thành"}</text>`,
+    );
+  });
 
   parts.push(
     `<rect x="40" y="650" width="1000" height="72" rx="10" fill="#f8faf7" stroke="#edf0ea"/>`,
