@@ -65,6 +65,8 @@ function loadData() {
           id: task.id,
           title: task.title,
           description: typeof task.description === "string" ? task.description : "",
+          startTime: /^\d{2}:\d{2}$/.test(task.startTime) ? task.startTime : "",
+          endTime: /^\d{2}:\d{2}$/.test(task.endTime) ? task.endTime : "",
           status: Object.prototype.hasOwnProperty.call(TASK_STATUS_LABELS, task.status)
             ? task.status
             : task.completed === true ? "complete" : "not-started",
@@ -172,6 +174,18 @@ function renderTasks() {
       description.textContent = task.description;
       content.append(description);
     }
+    if (task.startTime || task.endTime) {
+      const time = document.createElement("span");
+      time.className = "task-time";
+      if (task.startTime && task.endTime) {
+        time.textContent = `Thời gian: ${task.startTime} — ${task.endTime}`;
+      } else if (task.startTime) {
+        time.textContent = `Bắt đầu: ${task.startTime}`;
+      } else {
+        time.textContent = `Kết thúc: ${task.endTime}`;
+      }
+      content.append(time);
+    }
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "delete-task";
@@ -208,6 +222,18 @@ function renderOverview() {
     const status = document.createElement("span");
     status.textContent = TASK_STATUS_LABELS[task.status] || TASK_STATUS_LABELS["not-started"];
     item.append(title, status);
+    if (task.startTime || task.endTime) {
+      const time = document.createElement("span");
+      time.className = "overview-task-time";
+      if (task.startTime && task.endTime) {
+        time.textContent = `${task.startTime} — ${task.endTime}`;
+      } else if (task.startTime) {
+        time.textContent = `Từ ${task.startTime}`;
+      } else {
+        time.textContent = `Đến ${task.endTime}`;
+      }
+      item.append(time);
+    }
     taskList.append(item);
   });
 
@@ -1242,10 +1268,18 @@ $("#task-form").addEventListener("submit", (event) => {
     showToast("Vui lòng nhập tên công việc.");
     return;
   }
+  const startTime = $("#task-start-time").value;
+  const endTime = $("#task-end-time").value;
+  if (startTime && endTime && endTime <= startTime) {
+    showToast("Giờ kết thúc phải sau giờ bắt đầu.");
+    return;
+  }
   data.tasks.push({
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     title,
     description: $("#task-description").value.trim(),
+    startTime,
+    endTime,
     status: "not-started",
     reminderAt: Date.now() + getReminderIntervalMs(),
   });

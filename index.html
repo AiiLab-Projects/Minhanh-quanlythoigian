@@ -149,6 +149,14 @@
                 <span>Ghi chú (không bắt buộc)</span>
                 <input id="task-description" type="text" maxlength="180" placeholder="Mô tả ngắn" />
               </label>
+              <label>
+                <span>Từ giờ</span>
+                <input id="task-start-time" type="time" aria-label="Giờ bắt đầu công việc" />
+              </label>
+              <label>
+                <span>Đến giờ</span>
+                <input id="task-end-time" type="time" aria-label="Giờ kết thúc công việc" />
+              </label>
               <button class="primary-button" type="submit">Thêm vào danh sách <span aria-hidden="true">＋</span></button>
             </form>
             <ul class="task-list" id="task-list-items" aria-live="polite"></ul>
