@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f5f7f2" />
-    <title>Chậm lại — Quản lý thời gian mạng xã hội</title>
+    <title>Chậm lại — Quản lý thời gian</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -14,20 +14,29 @@
   <body>
     <section class="welcome-screen" id="welcome-screen" aria-labelledby="welcome-title">
       <div class="welcome-brand"><span class="brand-mark" aria-hidden="true">◒</span> chậmlại</div>
-      <div class="welcome-content">
-        <p class="welcome-label">CHÀO MỪNG BẠN</p>
-        <h1 id="welcome-title">Quản lý thời gian, sống chậm lại</h1>
-        <p class="welcome-description">
-          Ghi lại công việc, sắp xếp từng khoảng thời gian và theo dõi kết quả trong ngày.
-          Hãy dành thời gian cho điều quan trọng thay vì để mạng xã hội chi phối lịch của bạn.
-        </p>
-        <div class="welcome-features">
-          <div><span aria-hidden="true">☷</span><strong>Ghi việc</strong><small>Việc cần làm rõ ràng</small></div>
-          <div><span aria-hidden="true">▦</span><strong>Sắp thời gian</strong><small>Từ giờ đến giờ cụ thể</small></div>
-          <div><span aria-hidden="true">◇</span><strong>Xem kết quả</strong><small>Tiến độ được theo dõi</small></div>
+      <article class="welcome-slide" aria-label="Slide giới thiệu 1">
+        <div class="welcome-decoration welcome-decoration-left" aria-hidden="true">
+          <span class="deco-line"></span>
+          <span class="deco-circle"></span>
         </div>
-        <button class="welcome-button" id="start-app" type="button">Bắt đầu quản lý <span aria-hidden="true">→</span></button>
-      </div>
+        <div class="welcome-decoration welcome-decoration-right" aria-hidden="true">
+          <span class="deco-clock">◷</span>
+          <span class="deco-dot dot-one"></span>
+          <span class="deco-dot dot-two"></span>
+          <span class="deco-dot dot-three"></span>
+        </div>
+        <div class="welcome-content">
+          <p class="welcome-label">CHÀO MỪNG BẠN</p>
+          <h1 id="welcome-title">QUẢN LÝ<br /><span>THỜI GIAN</span></h1>
+          <p class="welcome-description">
+            Ghi lại công việc, sắp xếp từng khoảng thời gian và theo dõi kết quả trong ngày.
+          </p>
+          <div class="welcome-slide-footer">
+            <span class="slide-count"><b>01</b> / 01</span>
+            <button class="welcome-button" id="start-app" type="button">Bắt đầu quản lý <span aria-hidden="true">→</span></button>
+          </div>
+        </div>
+      </article>
     </section>
     <div class="app-shell">
       <aside class="sidebar">
@@ -37,14 +46,8 @@
         </a>
         <p class="sidebar-label">KHÔNG GIAN CỦA BẠN</p>
         <nav class="navigation" aria-label="Điều hướng chính">
-          <a class="nav-link active" href="#tracking"><span aria-hidden="true">◷</span> Ghi thời gian</a>
           <a class="nav-link" href="#overview"><span aria-hidden="true">◇</span> Lưu đồ tổng quan</a>
           <a class="nav-link" href="#task-list"><span aria-hidden="true">☷</span> DANH SÁCH</a>
-          <a class="nav-link" href="#blocks"><span aria-hidden="true">▦</span> Khối &amp; thời gian</a>
-          <a class="nav-link" href="#focus"><span aria-hidden="true">◎</span> Tập trung</a>
-          <a class="nav-link" href="#conditions"><span aria-hidden="true">✓</span> Điều kiện</a>
-          <a class="nav-link" href="#status"><span aria-hidden="true">◉</span> Trạng thái</a>
-          <a class="nav-link" href="#loop"><span aria-hidden="true">↻</span> Vòng lặp</a>
         </nav>
         <div class="sidebar-note">
           <span class="note-icon" aria-hidden="true">✳</span>
@@ -59,35 +62,6 @@
           <span class="today-label" id="today-label"></span>
           <button class="avatar" type="button" aria-label="Bạn">M</button>
         </header>
-
-        <section class="app-view" data-view="tracking">
-          <article class="card log-card" id="tracking">
-            <div class="section-heading">
-              <div><p class="card-label">THEO DÕI THÓI QUEN</p><h2>Ghi thời gian sử dụng</h2></div>
-              <span class="section-icon" aria-hidden="true">＋</span>
-            </div>
-            <p class="section-description">Thêm thời gian bạn đã dùng ứng dụng hôm nay.</p>
-            <form id="usage-form" class="usage-form">
-              <label>
-                <span>Ứng dụng</span>
-                <select id="platform" required>
-                  <option value="TikTok">TikTok</option>
-                  <option value="Facebook">Facebook</option>
-                  <option value="Instagram">Instagram</option>
-                  <option value="YouTube">YouTube</option>
-                  <option value="X">X</option>
-                  <option value="Khác">Khác</option>
-                </select>
-              </label>
-              <label>
-                <span>Số phút</span>
-                <input id="minutes" type="number" min="1" max="1440" placeholder="Ví dụ: 20" required />
-              </label>
-              <button class="primary-button" type="submit">Thêm thời gian <span aria-hidden="true">＋</span></button>
-            </form>
-            <div class="entry-list" id="entry-list" aria-live="polite"></div>
-          </article>
-        </section>
 
         <section class="app-view" id="overview" data-view="overview" aria-labelledby="overview-title">
           <article class="card overview-card">
@@ -122,27 +96,6 @@
                 <div class="overview-result-list" id="overview-result-list"></div>
               </section>
             </div>
-            <aside class="overview-support">
-              <span>HỖ TRỢ RIÊNG</span>
-              <strong>Ghi thời gian mạng xã hội</strong>
-              <p>Chọn ứng dụng → nhập số phút → xem lại các lần sử dụng.</p>
-            </aside>
-          </article>
-        </section>
-
-        <section class="app-view" data-view="focus">
-          <article class="card focus-card" id="focus">
-            <div class="section-heading">
-              <div><p class="card-label">KHOẢNG THỜI GIAN CỦA BẠN</p><h2>Phiên tập trung</h2></div>
-              <span class="section-icon focus-icon" aria-hidden="true">◎</span>
-            </div>
-            <p class="section-description">Tạm rời mạng xã hội và dành thời gian cho việc quan trọng.</p>
-            <div class="timer" id="timer" aria-live="off">25:00</div>
-            <div class="timer-controls">
-              <button type="button" class="primary-button timer-start" id="timer-toggle">Bắt đầu tập trung <span aria-hidden="true">→</span></button>
-              <button type="button" class="reset-button" id="timer-reset" aria-label="Đặt lại đồng hồ">↺</button>
-            </div>
-            <p class="timer-note" id="timer-note">Một phiên ngắn — một bước tiến dài.</p>
           </article>
         </section>
 
@@ -168,126 +121,6 @@
               <button class="primary-button" type="submit">Thêm vào danh sách <span aria-hidden="true">＋</span></button>
             </form>
             <ul class="task-list" id="task-list-items" aria-live="polite"></ul>
-          </article>
-        </section>
-
-        <section class="app-view" id="blocks" data-view="blocks" aria-labelledby="blocks-title">
-          <article class="card">
-            <div class="section-heading">
-              <div><p class="card-label">KẾ HOẠCH THỜI GIAN</p><h2 id="blocks-title">Khối việc &amp; thời lượng</h2></div>
-              <span class="section-icon" aria-hidden="true">▦</span>
-            </div>
-            <p class="section-description">Chia việc thành các khối có lối vào – lối ra và thời lượng dự kiến. Xếp thứ tự làm theo phụ thuộc, đánh dấu khối cần tự học thêm để biết mình sẽ mất bao lâu.</p>
-            <form class="block-form" id="block-form">
-              <label>
-                <span>Tên khối</span>
-                <input id="block-name" type="text" maxlength="80" placeholder="Ví dụ: Viết kịch bản" required />
-              </label>
-              <label>
-                <span>Thời lượng dự kiến (phút)</span>
-                <input id="block-minutes" type="number" min="1" max="1440" step="5" value="25" required />
-              </label>
-              <label>
-                <span>Lối vào</span>
-                <input id="block-input" type="text" maxlength="120" placeholder="Ví dụ: đề bài, dữ liệu thô" />
-              </label>
-              <label>
-                <span>Lối ra</span>
-                <input id="block-output" type="text" maxlength="120" placeholder="Ví dụ: bản nháp hoàn chỉnh" />
-              </label>
-              <label>
-                <span>Phải làm trước (phụ thuộc)</span>
-                <select id="block-deps" multiple size="4" aria-describedby="block-deps-hint"></select>
-                <small id="block-deps-hint">Giữ Ctrl (hoặc Cmd) để chọn nhiều khối.</small>
-              </label>
-              <label class="checkbox-field">
-                <input id="block-self-learn" type="checkbox" />
-                <span>Cần tự học thêm</span>
-              </label>
-              <button class="primary-button" type="submit">Thêm khối <span aria-hidden="true">＋</span></button>
-            </form>
-            <div class="block-grid">
-              <div class="block-panel">
-                <div class="block-panel-head">
-                  <h3>Sơ đồ khối</h3>
-                  <button type="button" class="ghost-button" id="export-diagram">Tải lưu đồ (.svg)</button>
-                </div>
-                <div class="block-diagram" id="block-diagram" aria-live="polite"></div>
-              </div>
-              <div class="block-panel">
-                <div class="block-panel-head">
-                  <h3>Thứ tự &amp; thời gian</h3>
-                  <label class="block-start-field" for="block-start-time">Bắt đầu lúc
-                    <input type="time" id="block-start-time" />
-                  </label>
-                </div>
-                <ol class="block-order" id="block-order" aria-live="polite"></ol>
-                <p class="block-total" id="block-total" aria-live="polite"></p>
-              </div>
-            </div>
-            <div class="block-panel">
-                              <h3>Khối cần tự học thêm &amp; thời gian</h3>
-              <ul class="block-learn" id="block-learn" aria-live="polite"></ul>
-            </div>
-            <ul class="block-list" id="block-list" aria-live="polite"></ul>
-          </article>
-        </section>
-
-        <section class="app-view" id="conditions" data-view="conditions" aria-labelledby="conditions-title">
-          <article class="card">
-            <div class="section-heading">
-              <div><p class="card-label">ĐIỀU KIỆN</p><h2 id="conditions-title">Điều kiện</h2></div>
-              <span class="section-icon" aria-hidden="true">✓</span>
-            </div>
-            <div class="condition-table-wrap">
-              <table class="condition-table">
-                <thead>
-                  <tr><th scope="col">Công việc</th><th scope="col">Trạng thái</th><th scope="col">Hành động</th></tr>
-                </thead>
-                <tbody id="conditions-body"></tbody>
-              </table>
-            </div>
-          </article>
-        </section>
-
-        <section class="app-view" id="status" data-view="status" aria-labelledby="status-title">
-          <article class="card">
-            <div class="section-heading">
-              <div><p class="card-label">TIẾN ĐỘ CÔNG VIỆC</p><h2 id="status-title">Trạng thái</h2></div>
-              <span class="section-icon" aria-hidden="true">◉</span>
-            </div>
-            <div class="status-summary" aria-live="polite">
-              <div class="status-summary-card">
-                <strong id="completed-task-count">0</strong>
-                <span>Đã xong</span>
-              </div>
-              <div class="status-summary-card">
-                <strong id="incomplete-task-count">0</strong>
-                <span>Chưa xong</span>
-              </div>
-            </div>
-            <ul class="status-list" id="status-list" aria-live="polite"></ul>
-          </article>
-        </section>
-
-        <section class="app-view" id="loop" data-view="loop" aria-labelledby="loop-title">
-          <article class="card">
-            <div class="section-heading">
-              <div><p class="card-label">VÒNG LẶP</p><h2 id="loop-title">Vòng lặp</h2></div>
-              <span class="section-icon" aria-hidden="true">↻</span>
-            </div>
-            <p class="section-description">Chọn khoảng thời gian nhắc lại cho các công việc chưa xong. Nhắc nhở chỉ hiện khi trang đang mở và bạn đang sử dụng ứng dụng.</p>
-            <div class="loop-settings">
-              <label for="reminder-interval">Nhắc lại sau</label>
-              <select id="reminder-interval">
-                <option value="15">15 phút</option>
-                <option value="30">30 phút</option>
-                <option value="60">1 giờ</option>
-                <option value="120">2 giờ</option>
-                <option value="240">4 giờ</option>
-              </select>
-            </div>
-            <ul class="loop-list" id="loop-task-list" aria-live="polite"></ul>
           </article>
         </section>
 
