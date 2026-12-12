@@ -8,11 +8,6 @@ const TASK_STATUS_LABELS = {
   "in-progress": "Đang thực hiện",
   complete: "Xong",
 };
-const TASK_PRIORITY_LABELS = {
-  red: "Nghiêm trọng",
-  yellow: "Làm sau khi đỏ hoàn thành",
-  green: "Hoàn thành",
-};
 const DEFAULT_TASKS = [
   { id: "math-homework", title: "Học Toán", description: "Làm bài tập trang 25.", status: "not-started" },
   { id: "literature", title: "Học Văn", description: "Soạn bài Ngữ văn.", status: "not-started" },
@@ -75,9 +70,6 @@ function loadData() {
           status: Object.prototype.hasOwnProperty.call(TASK_STATUS_LABELS, task.status)
             ? task.status
             : task.completed === true ? "complete" : "not-started",
-          priority: Object.prototype.hasOwnProperty.call(TASK_PRIORITY_LABELS, task.priority)
-            ? task.priority
-            : task.status === "complete" ? "green" : task.status === "in-progress" ? "yellow" : "red",
           reminderAt: Number.isFinite(task.reminderAt) ? task.reminderAt : null,
         }))
       : DEFAULT_TASKS.map((task) => ({ ...task, reminderAt: null }));
@@ -202,17 +194,10 @@ function renderTasks() {
     item.className = "task-item";
     const content = document.createElement("div");
     content.className = "task-content";
-    const heading = document.createElement("div");
-    heading.className = "task-heading";
-    const dot = document.createElement("span");
-    dot.className = `task-priority-dot ${task.priority || "red"}`;
-    dot.title = TASK_PRIORITY_LABELS[task.priority || "red"];
-    dot.setAttribute("aria-label", TASK_PRIORITY_LABELS[task.priority || "red"]);
     const title = document.createElement("span");
     title.className = "task-title";
     title.textContent = task.title;
-    heading.append(dot, title);
-    content.append(heading);
+    content.append(title);
     if (task.description) {
       const description = document.createElement("span");
       description.className = "task-description";
@@ -231,21 +216,6 @@ function renderTasks() {
       }
       content.append(time);
     }
-    const priority = document.createElement("select");
-    priority.className = "task-priority-select";
-    priority.dataset.taskId = task.id;
-    priority.setAttribute("aria-label", `Mức công việc ${task.title}`);
-    Object.entries(TASK_PRIORITY_LABELS).forEach(([value, label]) => {
-      const option = document.createElement("option");
-      option.value = value;
-      option.textContent = `● ${label}`;
-      option.selected = (task.priority || "red") === value;
-      priority.append(option);
-    });
-    priority.addEventListener("change", (event) => {
-      updateTaskPriority(task.id, event.target.value);
-    });
-    content.append(priority);
     const remove = document.createElement("button");
     remove.type = "button";
     remove.className = "delete-task";
@@ -274,14 +244,11 @@ function renderOverview() {
     const item = document.createElement("div");
     item.className = "overview-task";
     item.dataset.status = task.status;
-    const dot = document.createElement("span");
-    dot.className = `task-priority-dot ${task.priority || "red"}`;
-    dot.title = TASK_PRIORITY_LABELS[task.priority || "red"];
     const title = document.createElement("strong");
     title.textContent = task.title;
     const status = document.createElement("span");
     status.textContent = TASK_STATUS_LABELS[task.status] || TASK_STATUS_LABELS["not-started"];
-    item.append(dot, title, status);
+    item.append(title, status);
     if (task.startTime || task.endTime) {
       const time = document.createElement("span");
       time.className = "overview-task-time";
@@ -333,22 +300,6 @@ function removeTask(id) {
     return;
   }
 
-  function updateTaskPriority(id, priority) {
-    if (!Object.prototype.hasOwnProperty.call(TASK_PRIORITY_LABELS, priority)) return;
-    const task = data.tasks.find((item) => item.id === id);
-    if (!task) return;
-    task.priority = priority;
-    task.status = priority === "green" ? "complete" : priority === "yellow" ? "in-progress" : "not-started";
-    task.reminderAt = task.status === "complete" ? null : Date.now() + getReminderIntervalMs();
-    saveData();
-    renderTasks();
-    renderOverview();
-    renderConditions();
-    renderStatus();
-    renderLoop();
-    scheduleTaskReminders();
-    showToast(`Đã đổi mức công việc: ${TASK_PRIORITY_LABELS[priority]}.`);
-  }
   data.tasks.splice(taskIndex, 1);
   syncTaskDependentData();
   if (!data.tasks.length) {
@@ -1373,13 +1324,8 @@ $("#task-form").addEventListener("submit", (event) => {
     description: $("#task-description").value.trim(),
     startTime,
     endTime,
-    priority: $("#task-priority").value,
-    status: $("#task-priority").value === "green"
-      ? "complete"
-      : $("#task-priority").value === "yellow"
-        ? "in-progress"
-        : "not-started",
-    reminderAt: $("#task-priority").value === "green" ? null : Date.now() + getReminderIntervalMs(),
+    status: "not-started",
+    reminderAt: Date.now() + getReminderIntervalMs(),
   });
   saveData();
   renderTasks();
@@ -1405,7 +1351,6 @@ $("#conditions-body").addEventListener("change", (event) => {
     return;
   }
   task.status = event.target.value;
-  task.priority = task.status === "complete" ? "green" : task.status === "in-progress" ? "yellow" : "red";
   task.reminderAt = task.status === "complete" ? null : Date.now() + getReminderIntervalMs();
   saveData();
   renderTasks();
