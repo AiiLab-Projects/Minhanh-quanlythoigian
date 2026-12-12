@@ -12,9 +12,26 @@
     <script src="app.js" defer></script>
   </head>
   <body>
+    <section class="welcome-screen" id="welcome-screen" aria-labelledby="welcome-title">
+      <div class="welcome-brand"><span class="brand-mark" aria-hidden="true">◒</span> chậmlại</div>
+      <div class="welcome-content">
+        <p class="welcome-label">CHÀO MỪNG BẠN</p>
+        <h1 id="welcome-title">Quản lý thời gian, sống chậm lại</h1>
+        <p class="welcome-description">
+          Ghi lại công việc, sắp xếp từng khoảng thời gian và theo dõi kết quả trong ngày.
+          Hãy dành thời gian cho điều quan trọng thay vì để mạng xã hội chi phối lịch của bạn.
+        </p>
+        <div class="welcome-features">
+          <div><span aria-hidden="true">☷</span><strong>Ghi việc</strong><small>Việc cần làm rõ ràng</small></div>
+          <div><span aria-hidden="true">▦</span><strong>Sắp thời gian</strong><small>Từ giờ đến giờ cụ thể</small></div>
+          <div><span aria-hidden="true">◇</span><strong>Xem kết quả</strong><small>Tiến độ được theo dõi</small></div>
+        </div>
+        <button class="welcome-button" id="start-app" type="button">Bắt đầu quản lý <span aria-hidden="true">→</span></button>
+      </div>
+    </section>
     <div class="app-shell">
       <aside class="sidebar">
-        <a class="brand" href="#" aria-label="Chậm lại, trang chủ">
+        <a class="brand" href="#welcome" aria-label="Chậm lại, trang chủ">
           <span class="brand-mark" aria-hidden="true">◒</span>
           <span>chậm<span class="brand-light">lại</span></span>
         </a>

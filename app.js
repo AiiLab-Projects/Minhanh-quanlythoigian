@@ -1539,9 +1539,23 @@ scheduleTaskReminders();
 
 const appViews = document.querySelectorAll(".app-view");
 const viewLinks = document.querySelectorAll(".navigation .nav-link");
+const welcomeScreen = $("#welcome-screen");
+const startAppButton = $("#start-app");
 
 function showActiveView() {
   const requestedView = window.location.hash.slice(1);
+  const isWelcome = !requestedView || requestedView === "welcome";
+  document.body.classList.toggle("welcome-open", isWelcome);
+  if (welcomeScreen) welcomeScreen.hidden = !isWelcome;
+
+  if (isWelcome) {
+    viewLinks.forEach((link) => {
+      link.classList.remove("active");
+      link.removeAttribute("aria-current");
+    });
+    return;
+  }
+
   const activeView = Array.from(appViews).find((view) => view.dataset.view === requestedView) || appViews[0];
   appViews.forEach((view) => {
     view.hidden = view !== activeView;
@@ -1555,4 +1569,9 @@ function showActiveView() {
 }
 
 window.addEventListener("hashchange", showActiveView);
+if (startAppButton) {
+  startAppButton.addEventListener("click", () => {
+    window.location.hash = "tracking";
+  });
+}
 showActiveView();

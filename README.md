@@ -5,6 +5,7 @@
 ## Chạy ứng dụng
 
 Mở `index.html` bằng trình duyệt hiện đại. Không cần cài đặt thư viện hay máy chủ.
+Trang đầu tiên giới thiệu mục đích quản lý thời gian; nút “Bắt đầu quản lý” sẽ mở giao diện chính.
 
 ## Tính năng
 
