@@ -3,130 +3,99 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f5f7f2" />
-    <title>Chậm lại — Quản lý thời gian</title>
+    <meta name="theme-color" content="#f6f1df" />
+    <title>QUẢN LÝ THỜI GIAN MỘT NGÀY</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="style.css" />
     <script src="app.js" defer></script>
   </head>
   <body>
-    <section class="welcome-screen" id="welcome-screen" aria-labelledby="welcome-title">
-      <div class="welcome-brand"><span class="brand-mark" aria-hidden="true">◒</span> chậmlại</div>
-      <article class="welcome-slide" aria-label="Slide giới thiệu 1">
-        <div class="welcome-decoration welcome-decoration-left" aria-hidden="true">
-          <span class="deco-line"></span>
-          <span class="deco-circle"></span>
+    <main class="app">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">Lịch trình trong ngày</p>
+          <h1>QUẢN LÝ THỜI GIAN MỘT NGÀY</h1>
         </div>
-        <div class="welcome-decoration welcome-decoration-right" aria-hidden="true">
-          <span class="deco-clock">◷</span>
-          <span class="deco-dot dot-one"></span>
-          <span class="deco-dot dot-two"></span>
-          <span class="deco-dot dot-three"></span>
+        <div class="today">
+          <span>Hôm nay</span>
+          <strong id="today-date"></strong>
         </div>
-        <div class="welcome-content">
-          <p class="welcome-label">CHÀO MỪNG BẠN</p>
-          <h1 id="welcome-title">QUẢN LÝ<br /><span>THỜI GIAN</span></h1>
-          <p class="welcome-description">
-            Ghi lại công việc, sắp xếp từng khoảng thời gian và theo dõi kết quả trong ngày.
-          </p>
-          <div class="welcome-slide-footer">
-            <span class="slide-count"><b>01</b> / 01</span>
-            <button class="welcome-button" id="start-app" type="button">Bắt đầu quản lý <span aria-hidden="true">→</span></button>
+      </header>
+
+      <section class="stats" aria-label="Thống kê công việc">
+        <article class="stat-card">
+          <span class="stat-icon stat-icon-total" aria-hidden="true">▦</span>
+          <div><strong id="total-count">0</strong><span>Tổng công việc</span></div>
+        </article>
+        <article class="stat-card stat-complete">
+          <span class="stat-icon stat-icon-complete" aria-hidden="true">✓</span>
+          <div><strong id="completed-count">0</strong><span>Đã hoàn thành</span></div>
+        </article>
+        <article class="stat-card stat-incomplete">
+          <span class="stat-icon stat-icon-incomplete" aria-hidden="true">○</span>
+          <div><strong id="incomplete-count">0</strong><span>Chưa hoàn thành</span></div>
+        </article>
+        <article class="stat-card stat-progress">
+          <div class="progress-ring" id="progress-ring" style="--progress: 0%">
+            <strong id="progress-percent">0%</strong>
           </div>
-        </div>
-      </article>
-    </section>
-    <div class="app-shell">
-      <aside class="sidebar">
-        <a class="brand" href="#welcome" aria-label="Chậm lại, trang chủ">
-          <span class="brand-mark" aria-hidden="true">◒</span>
-          <span>chậm<span class="brand-light">lại</span></span>
-        </a>
-        <p class="sidebar-label">KHÔNG GIAN CỦA BẠN</p>
-        <nav class="navigation" aria-label="Điều hướng chính">
-          <a class="nav-link" href="#overview"><span aria-hidden="true">◇</span> Lưu đồ tổng quan</a>
-          <a class="nav-link" href="#task-list"><span aria-hidden="true">☷</span> DANH SÁCH</a>
-        </nav>
-        <div class="sidebar-note">
-          <span class="note-icon" aria-hidden="true">✳</span>
-          <p>Không cần hoàn hảo.<br /><strong>Chỉ cần tốt hơn hôm qua.</strong></p>
-        </div>
-        <div class="sidebar-footer"><span class="status-dot"></span> Dữ liệu lưu trên thiết bị của bạn</div>
-      </aside>
+          <div><span>Tiến độ hôm nay</span></div>
+        </article>
+      </section>
 
-      <main class="main-content">
-        <header class="topbar">
-          <div class="mobile-brand"><span class="brand-mark" aria-hidden="true">◒</span> chậmlại</div>
-          <span class="today-label" id="today-label"></span>
-          <button class="avatar" type="button" aria-label="Bạn">M</button>
-        </header>
+      <section class="workspace">
+        <aside class="task-panel">
+          <div class="panel-heading">
+            <div>
+              <p class="eyebrow" id="form-eyebrow">Công việc mới</p>
+              <h2 id="form-title">Thêm công việc</h2>
+            </div>
+          </div>
 
-        <section class="app-view" id="overview" data-view="overview" aria-labelledby="overview-title">
-          <article class="card overview-card">
-            <div class="section-heading">
-              <div><p class="card-label">LƯU ĐỒ CỤ THỂ</p><h2 id="overview-title">Từ việc cần làm đến khi hoàn thành</h2></div>
-              <button type="button" class="ghost-button" id="export-overview">Tải lưu đồ (.svg)</button>
+          <form id="task-form" novalidate>
+            <input type="hidden" id="task-id" />
+            <label>
+              <span>Tên công việc</span>
+              <input id="task-name" type="text" maxlength="100" placeholder="Ví dụ: Học tiếng Anh" required />
+              <small class="field-error" id="name-error"></small>
+            </label>
+            <div class="time-fields">
+              <label>
+                <span>Giờ bắt đầu</span>
+                <input id="start-time" type="time" required />
+              </label>
+              <label>
+                <span>Giờ kết thúc</span>
+                <input id="end-time" type="time" required />
+              </label>
             </div>
-            <p class="section-description">Lưu đồ này ghi công việc, sắp theo giờ từ đầu đến cuối và hành động để hoàn thành.</p>
-            <div class="overview-flow" id="overview-flow">
-              <section class="overview-stage">
-                <span class="overview-stage-number">01</span>
-                <h3>Ghi các việc cụ thể</h3>
-                <div class="overview-task-grid" id="overview-task-list"></div>
-              </section>
-              <div class="overview-arrow" aria-hidden="true">→</div>
-              <section class="overview-stage">
-                <span class="overview-stage-number">02</span>
-                <h3>Sắp xếp công việc từ đầu đến cuối</h3>
-                <div class="overview-block-list" id="overview-block-list"></div>
-              </section>
-              <div class="overview-arrow" aria-hidden="true">→</div>
-              <section class="overview-stage overview-stage-action">
-                <span class="overview-stage-number">03</span>
-                <h3>Tên công việc và trạng thái</h3>
-                <div class="overview-status-list" id="overview-status-list"></div>
-              </section>
-              <div class="overview-arrow" aria-hidden="true">→</div>
-              <section class="overview-stage overview-result-stage">
-                <span class="overview-stage-number">04</span>
-                <h3>Kết quả</h3>
-                <div class="overview-result-summary" id="overview-result-summary"></div>
-                <div class="overview-result-list" id="overview-result-list"></div>
-              </section>
+            <small class="field-error" id="time-error"></small>
+            <label>
+              <span>Ghi chú</span>
+              <textarea id="task-note" rows="4" maxlength="250" placeholder="Thêm ghi chú ngắn cho công việc..."></textarea>
+            </label>
+            <div class="form-actions">
+              <button type="button" class="secondary-button" id="cancel-edit" hidden>Hủy sửa</button>
+              <button type="submit" class="primary-button" id="submit-button">Thêm công việc <span aria-hidden="true">＋</span></button>
             </div>
-          </article>
+          </form>
+        </aside>
+
+        <section class="schedule-panel" aria-labelledby="schedule-title">
+          <div class="panel-heading schedule-heading">
+            <div>
+              <p class="eyebrow">Lịch trình</p>
+              <h2 id="schedule-title">Công việc trong ngày</h2>
+            </div>
+            <span class="task-badge" id="schedule-count">0 công việc</span>
+          </div>
+          <div class="schedule-list" id="schedule-list" aria-live="polite"></div>
         </section>
+      </section>
+    </main>
 
-        <section class="app-view task-section" id="task-list" data-view="task-list" aria-labelledby="task-list-title">
-          <article class="card">
-            <div class="section-heading">
-              <div><p class="card-label">DANH SÁCH</p><h2 id="task-list-title">Việc cần làm</h2></div>
-              <span class="section-icon" aria-hidden="true">☷</span>
-            </div>
-            <form class="task-form" id="task-form">
-              <label>
-                <span>Tên công việc</span>
-                <input id="task-title" type="text" maxlength="100" placeholder="Ví dụ: Ôn bài Toán" required />
-              </label>
-              <label>
-                <span>Từ giờ</span>
-                <input id="task-start-time" type="time" aria-label="Giờ bắt đầu công việc" />
-              </label>
-              <label>
-                <span>Đến giờ</span>
-                <input id="task-end-time" type="time" aria-label="Giờ kết thúc công việc" />
-              </label>
-              <button class="primary-button" type="submit">Thêm vào danh sách <span aria-hidden="true">＋</span></button>
-            </form>
-            <ul class="task-list" id="task-list-items" aria-live="polite"></ul>
-          </article>
-        </section>
-
-        <footer class="page-footer">Hãy tử tế với bản thân trên hành trình thay đổi thói quen. <span>♥</span></footer>
-        <div class="toast" id="toast" role="status" aria-live="polite"></div>
-      </main>
-    </div>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
   </body>
 </html>
