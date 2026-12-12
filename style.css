@@ -152,6 +152,35 @@ h2, p { margin-top: 0; }
 .block-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; margin-top: 16px; }
 .overview-card { min-height: 310px; }
 .overview-card .section-heading { align-items: flex-start; }
+.overview-flow { display: grid; grid-template-columns: minmax(280px, 1.35fr) 28px minmax(260px, 1fr) 28px minmax(230px, .9fr); align-items: stretch; gap: 8px; margin-top: 18px; }
+.overview-stage { min-width: 0; padding: 14px; border: 1px solid #e8ece6; border-radius: 12px; background: #fcfdfb; }
+.overview-stage-number { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 9px; background: #edf4ef; color: #66866e; font-size: 9px; font-weight: 800; }
+.overview-stage h3 { margin: 8px 0 11px; color: #414b45; font: 700 12px Manrope, sans-serif; }
+.overview-arrow { display: grid; place-items: center; color: #a5b3a7; font-size: 18px; }
+.overview-task-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+.overview-task { min-width: 0; display: grid; gap: 3px; padding: 9px; border: 1px solid #edf0ea; border-radius: 8px; background: #fff; }
+.overview-task strong { overflow: hidden; color: #515a54; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.overview-task span { color: #a0a79f; font-size: 8px; }
+.overview-task[data-status="complete"] { border-color: #c8dcca; background: #f7fbf7; }
+.overview-task[data-status="in-progress"] { border-color: #d8d2e7; background: #faf8fd; }
+.overview-block-list { display: grid; gap: 7px; }
+.overview-block { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: 7px; padding: 8px; border: 1px solid #edf0ea; border-radius: 8px; background: #fff; }
+.overview-block-index { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: #f1f4ed; color: #7a897d; font-size: 8px; font-weight: 800; }
+.overview-block strong { color: #515a54; font-size: 9px; }
+.overview-block span { color: #929b94; font-size: 8px; white-space: nowrap; }
+.overview-stage-action { background: #f9faf7; }
+.overview-action { display: grid; gap: 4px; margin-bottom: 7px; padding: 9px; border: 1px solid #edf0ea; border-radius: 8px; background: #fff; }
+.overview-action strong { color: #515a54; font-size: 10px; }
+.overview-action p { margin: 0; color: #929b94; font-size: 8px; line-height: 1.45; }
+.overview-decision-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.overview-decision-row > span { grid-column: 1 / -1; color: #9aa39c; font-size: 8px; text-align: center; }
+.overview-decision-row b { padding: 7px 5px; border-radius: 7px; font-size: 8px; text-align: center; }
+.overview-decision-row .yes { background: #eef5ef; color: #66866e; }
+.overview-decision-row .no { background: #fcf5e6; color: #9b8055; }
+.overview-support { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; margin-top: 10px; padding: 10px 12px; border: 1px solid #edf0ea; border-radius: 9px; background: #f8faf7; }
+.overview-support span { color: #91a598; font-size: 8px; font-weight: 800; letter-spacing: .7px; }
+.overview-support strong { color: #627063; font-size: 9px; }
+.overview-support p { margin: 0; color: #929b94; font-size: 8px; }
 .overview-start-node { max-width: 680px; margin: 18px auto 0; padding: 13px 18px; border: 1px solid #bcd4c1; border-radius: 999px; background: #f4f8f4; color: #91a598; text-align: center; font-size: 8px; font-weight: 800; letter-spacing: 1px; }
 .overview-start-node strong { display: block; margin-top: 5px; color: #414b45; font: 700 12px Manrope, sans-serif; letter-spacing: 0; }
 .overview-fork { display: grid; justify-items: center; gap: 1px; margin: 6px 0 2px; color: #9fb1a1; font-size: 15px; line-height: 1; }
@@ -181,6 +210,10 @@ h2, p { margin-top: 0; }
 @media (max-width: 760px) {
   .overview-lanes { grid-template-columns: minmax(0, 1fr); }
   .overview-outcome { padding-right: 10px; padding-left: 10px; }
+  .overview-flow { grid-template-columns: 1fr; }
+  .overview-arrow { height: 24px; transform: rotate(90deg); }
+  .overview-support { grid-template-columns: 1fr; }
+  .overview-support p { line-height: 1.5; }
 }
 .block-form label { display: grid; gap: 6px; color: #909992; font-size: 9px; }
 .block-form input[type="text"], .block-form select { width: 100%; min-width: 0; height: 34px; padding: 0 10px; border: 1px solid #e8ece8; border-radius: 7px; outline: 0; background: #fff; color: #515a54; font-size: 10px; }

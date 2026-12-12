@@ -190,6 +190,43 @@ function renderTasks() {
   });
 }
 
+function renderOverview() {
+  const taskList = $("#overview-task-list");
+  const blockList = $("#overview-block-list");
+  if (!taskList || !blockList) return;
+
+  const tasksToShow = data.tasks.length ? data.tasks : DEFAULT_TASKS;
+  const blocksToShow = data.blocks.length ? data.blocks : DEFAULT_BLOCKS;
+
+  taskList.replaceChildren();
+  tasksToShow.forEach((task) => {
+    const item = document.createElement("div");
+    item.className = "overview-task";
+    item.dataset.status = task.status;
+    const title = document.createElement("strong");
+    title.textContent = task.title;
+    const status = document.createElement("span");
+    status.textContent = TASK_STATUS_LABELS[task.status] || TASK_STATUS_LABELS["not-started"];
+    item.append(title, status);
+    taskList.append(item);
+  });
+
+  blockList.replaceChildren();
+  blocksToShow.forEach((block, index) => {
+    const item = document.createElement("div");
+    item.className = "overview-block";
+    const number = document.createElement("span");
+    number.className = "overview-block-index";
+    number.textContent = String(index + 1).padStart(2, "0");
+    const title = document.createElement("strong");
+    title.textContent = block.name;
+    const minutes = document.createElement("span");
+    minutes.textContent = `${block.minutes} phút`;
+    item.append(number, title, minutes);
+    blockList.append(item);
+  });
+}
+
 function removeTask(id) {
   const taskIndex = data.tasks.findIndex((task) => task.id === id);
   if (taskIndex === -1) {
@@ -200,6 +237,7 @@ function removeTask(id) {
   data.tasks.splice(taskIndex, 1);
   saveData();
   renderTasks();
+  renderOverview();
   renderConditions();
   renderStatus();
   renderLoop();
@@ -876,6 +914,7 @@ function renderBlocks() {
   renderBlockOrder();
   renderBlockLearn();
   renderBlockList();
+  renderOverview();
 }
 
 $("#block-start-time").addEventListener("change", (event) => {
@@ -909,91 +948,73 @@ $("#export-diagram").addEventListener("click", () => {
 
 function buildOverviewSvg() {
   const width = 1080;
-  const height = 1340;
+  const height = 760;
+  const tasksToShow = data.tasks.length ? data.tasks : DEFAULT_TASKS;
+  const blocksToShow = data.blocks.length ? data.blocks : DEFAULT_BLOCKS;
   const parts = [
     `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" font-family="Arial, sans-serif">`,
     `<rect width="${width}" height="${height}" fill="#ffffff"/>`,
     `<defs><marker id="overview-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L8 4 L0 8 z" fill="#9fb1a1"/></marker></defs>`,
-    `<text x="40" y="34" font-size="12" font-weight="700" fill="#91a598" letter-spacing="1.5">LƯU ĐỒ QUẢN LÝ VIỆC HỌC — CHẬMLẠI</text>`,
-    `<rect x="260" y="54" width="560" height="70" rx="35" fill="#f4f8f4" stroke="#bcd4c1"/>`,
-    `<text x="540" y="82" text-anchor="middle" font-size="9" font-weight="700" fill="#91a598" letter-spacing="1">MỤC TIÊU</text>`,
-    `<text x="540" y="104" text-anchor="middle" font-size="13" font-weight="700" fill="#414b45">Ghi việc → xếp khung giờ → theo dõi đến khi hoàn thành</text>`,
-    `<rect x="40" y="180" width="660" height="1040" rx="14" fill="#fcfdfb" stroke="#eff1ed"/>`,
-    `<rect x="720" y="180" width="320" height="570" rx="14" fill="#fcfdfb" stroke="#eff1ed"/>`,
-    `<text x="64" y="212" font-size="11" font-weight="700" fill="#6f8f78">LUỒNG CHÍNH · VIỆC HỌC</text>`,
-    `<text x="742" y="212" font-size="10" font-weight="700" fill="#6f8f78">HỖ TRỢ · THỜI GIAN MXH</text>`,
-    `<path d="M540 124 V150 H370 V176" fill="none" stroke="#9fb1a1" stroke-width="1.5" marker-end="url(#overview-arrow)"/>`,
-    `<path d="M540 124 V150 H880 V176" fill="none" stroke="#9fb1a1" stroke-width="1.5" marker-end="url(#overview-arrow)"/>`,
+    `<text x="40" y="42" font-size="12" font-weight="700" fill="#91a598" letter-spacing="1.5">LƯU ĐỒ CỤ THỂ — CHẬMLẠI</text>`,
   ];
-  const addNode = (x, y, w, h, step, title, lines, fill, stroke) => {
+
+  const stage = (x, w, title, number) => {
     parts.push(
-      `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="${fill}" stroke="${stroke}"/>`,
-      `<text x="${x + 14}" y="${y + 23}" font-size="8" font-weight="700" fill="#91a598" letter-spacing=".8">${escapeXml(step)}</text>`,
-      `<text x="${x + 14}" y="${y + 46}" font-size="12" font-weight="700" fill="#414b45">${escapeXml(title)}</text>`,
+      `<rect x="${x}" y="78" width="${w}" height="540" rx="14" fill="#fcfdfb" stroke="#e8ece6"/>`,
+      `<rect x="${x + 18}" y="96" width="34" height="34" rx="9" fill="#edf4ef"/>`,
+      `<text x="${x + 35}" y="118" text-anchor="middle" font-size="9" font-weight="700" fill="#66866e">${number}</text>`,
+      `<text x="${x + 18}" y="151" font-size="13" font-weight="700" fill="#414b45">${escapeXml(title)}</text>`,
     );
-    lines.forEach((line, index) => {
-      parts.push(`<text x="${x + 14}" y="${y + 70 + index * 17}" font-size="9.5" fill="#858e88">${escapeXml(line)}</text>`);
-    });
-  };
-  const addArrow = (x, y1, y2) => {
-    parts.push(`<path d="M${x} ${y1} V${y2}" fill="none" stroke="#9fb1a1" stroke-width="1.5" marker-end="url(#overview-arrow)"/>`);
   };
 
-  addNode(74, 238, 592, 112, "1 · GHI VIỆC", "Tạo việc cần làm", [
-    "Ghi tên việc và ghi chú; việc mới bắt đầu ở trạng thái “Chưa thực hiện”.",
-  ], "#ffffff", "#dfe8df");
-  addArrow(370, 350, 380);
-  addNode(74, 382, 592, 132, "2 · CHIA VIỆC & ƯỚC LƯỢNG", "Chia việc thành các khối nhỏ", [
-    "Đặt thời lượng, đầu vào/đầu ra, việc cần làm trước",
-    "và phần cần tự học.",
-  ], "#ffffff", "#dfe8df");
-  addArrow(370, 514, 544);
-  addNode(74, 546, 592, 132, "3 · XẾP GIỜ", "Đặt giờ bắt đầu kế hoạch", [
-    "Ứng dụng sắp theo phụ thuộc và tính giờ bắt đầu–kết thúc",
-    "dự kiến cho từng khối.",
-  ], "#ffffff", "#dfe8df");
-  addArrow(370, 678, 708);
-  addNode(74, 710, 592, 132, "4 · THỰC HIỆN", "Tập trung vào khối tiếp theo", [
-    "Dùng đồng hồ theo thời lượng khối hoặc phiên 25 phút.",
-    "Khung giờ là dự kiến; ứng dụng không tự đo thời gian làm thực tế.",
-  ], "#f8f6fc", "#dad3eb");
-  addArrow(370, 842, 870);
+  stage(40, 350, "Ghi các việc cụ thể", "01");
+  stage(430, 280, "Chia thành khối mẫu", "02");
+  stage(750, 290, "Làm và theo dõi", "03");
   parts.push(
-    `<polygon points="370,870 455,925 370,980 285,925" fill="#fdfaf2" stroke="#d9c99f"/>`,
-    `<text x="370" y="922" text-anchor="middle" font-size="9.5" font-weight="700" fill="#796a4d">Hoàn thành</text>`,
-    `<text x="370" y="936" text-anchor="middle" font-size="9.5" font-weight="700" fill="#796a4d">công việc?</text>`,
-    `<path d="M370 980 V1002 H220 V1026" fill="none" stroke="#9fb1a1" stroke-width="1.5" marker-end="url(#overview-arrow)"/>`,
-    `<path d="M370 980 V1002 H520 V1026" fill="none" stroke="#9fb1a1" stroke-width="1.5" marker-end="url(#overview-arrow)"/>`,
-    `<text x="220" y="1019" text-anchor="middle" font-size="8" font-weight="700" fill="#6f8f78">CÓ</text>`,
-    `<text x="520" y="1019" text-anchor="middle" font-size="8" font-weight="700" fill="#9b8055">CHƯA</text>`,
+    `<text x="395" y="347" text-anchor="middle" font-size="22" fill="#a5b3a7">→</text>`,
+    `<text x="725" y="347" text-anchor="middle" font-size="22" fill="#a5b3a7">→</text>`,
   );
-  addNode(74, 1030, 292, 152, "CÓ · HOÀN THÀNH", "Đánh dấu “Xong”", [
-    "Cập nhật tiến độ; chuyển sang",
-    "việc/khối tiếp theo nếu còn.",
-  ], "#f7fbf7", "#c9ddcd");
-  addNode(374, 1030, 292, 152, "CHƯA · CÒN DỞ", "Đánh dấu “Đang thực hiện”", [
-    "Nhắc lặp đến khi hoàn thành;",
-    "quay lại đúng việc đó.",
-    "Nhắc khi trang đang mở.",
-  ], "#fdfaf3", "#e8d7b4");
+
+  tasksToShow.forEach((task, index) => {
+    const column = index % 2;
+    const row = Math.floor(index / 2);
+    const x = 58 + column * 166;
+    const y = 168 + row * 82;
+    const fill = task.status === "complete" ? "#f7fbf7" : task.status === "in-progress" ? "#faf8fd" : "#ffffff";
+    const stroke = task.status === "complete" ? "#c8dcca" : task.status === "in-progress" ? "#d8d2e7" : "#edf0ea";
+    parts.push(
+      `<rect x="${x}" y="${y}" width="158" height="68" rx="8" fill="${fill}" stroke="${stroke}"/>`,
+      `<text x="${x + 10}" y="${y + 25}" font-size="10" font-weight="700" fill="#515a54">${escapeXml(task.title.slice(0, 20))}</text>`,
+      `<text x="${x + 10}" y="${y + 48}" font-size="8.5" fill="#929b94">${escapeXml(TASK_STATUS_LABELS[task.status] || "Chưa thực hiện")}</text>`,
+    );
+  });
+
+  blocksToShow.forEach((block, index) => {
+    const y = 168 + index * 92;
+    parts.push(
+      `<circle cx="455" cy="${y + 28}" r="14" fill="#f1f4ed"/>`,
+      `<text x="455" y="${y + 32}" text-anchor="middle" font-size="8" font-weight="700" fill="#7a897d">${String(index + 1).padStart(2, "0")}</text>`,
+      `<rect x="478" y="${y}" width="214" height="56" rx="8" fill="#ffffff" stroke="#edf0ea"/>`,
+      `<text x="490" y="${y + 23}" font-size="9.5" font-weight="700" fill="#515a54">${escapeXml(block.name.slice(0, 22))}</text>`,
+      `<text x="490" y="${y + 43}" font-size="8.5" fill="#929b94">${block.minutes} phút</text>`,
+    );
+  });
+
   parts.push(
-    `<path d="M520 1030 C690 960 690 820 666 780" fill="none" stroke="#b9a878" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#overview-arrow)"/>`,
-    `<path d="M220 1182 V1212 H540 V1230" fill="none" stroke="#b8c8ba" stroke-width="1.5" marker-end="url(#overview-arrow)"/>`,
-  );
-  addNode(742, 238, 276, 148, "GHI NHẬN THỦ CÔNG", "Sau khi dùng ứng dụng", [
-    "Chọn nền tảng và nhập số phút",
-    "đã dùng trong ngày.",
-  ], "#f4f8f4", "#bcd4c1");
-  addArrow(880, 386, 420);
-  addNode(742, 422, 276, 148, "XEM LẠI", "Nhìn lại các lần sử dụng", [
-    "Các ghi nhận được lưu trên",
-    "thiết bị để xem lại thói quen.",
-  ], "#ffffff", "#dfe8df");
-  parts.push(
-    `<text x="880" y="612" text-anchor="middle" font-size="9" fill="#858e88">Không làm gián đoạn luồng học</text>`,
-    `<rect x="240" y="1234" width="600" height="82" rx="12" fill="#f6f7f2" stroke="#e5e9e3"/>`,
-    `<text x="540" y="1262" text-anchor="middle" font-size="9" font-weight="700" fill="#6f8f78" letter-spacing=".8">KHI HOÀN THÀNH · XEM TIẾN ĐỘ</text>`,
-    `<text x="540" y="1284" text-anchor="middle" font-size="9" fill="#858e88">Chọn việc tiếp theo hoặc chuẩn bị lịch học tiếp theo.</text>`,
+    `<rect x="768" y="168" width="254" height="82" rx="8" fill="#ffffff" stroke="#edf0ea"/>`,
+    `<text x="782" y="194" font-size="10" font-weight="700" fill="#515a54">Xếp giờ bắt đầu</text>`,
+    `<text x="782" y="216" font-size="8.5" fill="#929b94">Tự tính giờ kết thúc theo thời lượng.</text>`,
+    `<rect x="768" y="260" width="254" height="82" rx="8" fill="#ffffff" stroke="#edf0ea"/>`,
+    `<text x="782" y="286" font-size="10" font-weight="700" fill="#515a54">Tập trung vào khối</text>`,
+    `<text x="782" y="308" font-size="8.5" fill="#929b94">Chạy đồng hồ đúng thời lượng đã đặt.</text>`,
+    `<rect x="768" y="352" width="254" height="82" rx="8" fill="#ffffff" stroke="#edf0ea"/>`,
+    `<text x="782" y="378" font-size="9" font-weight="700" fill="#929b94">Đã xong công việc?</text>`,
+    `<rect x="782" y="392" width="112" height="28" rx="7" fill="#eef5ef"/><text x="838" y="410" text-anchor="middle" font-size="9" font-weight="700" fill="#66866e">Có → Xong</text>`,
+    `<rect x="900" y="392" width="108" height="28" rx="7" fill="#fcf5e6"/><text x="954" y="410" text-anchor="middle" font-size="9" font-weight="700" fill="#9b8055">Chưa → Nhắc lại</text>`,
+    `<rect x="40" y="650" width="1000" height="72" rx="10" fill="#f8faf7" stroke="#edf0ea"/>`,
+    `<text x="58" y="679" font-size="8" font-weight="700" fill="#91a598" letter-spacing=".7">HỖ TRỢ RIÊNG</text>`,
+    `<text x="58" y="704" font-size="11" font-weight="700" fill="#627063">Ghi thời gian mạng xã hội</text>`,
+    `<text x="420" y="704" font-size="9" fill="#929b94">Chọn ứng dụng → nhập số phút → xem lại các lần sử dụng</text>`,
     `</svg>`,
   );
   return parts.join("");
@@ -1230,6 +1251,7 @@ $("#task-form").addEventListener("submit", (event) => {
   });
   saveData();
   renderTasks();
+  renderOverview();
   renderConditions();
   renderStatus();
   renderLoop();
@@ -1254,6 +1276,7 @@ $("#conditions-body").addEventListener("change", (event) => {
   task.reminderAt = task.status === "complete" ? null : Date.now() + getReminderIntervalMs();
   saveData();
   renderConditions();
+  renderOverview();
   renderStatus();
   renderLoop();
   scheduleTaskReminders();
@@ -1321,6 +1344,7 @@ $("#block-start-time").value = data.blocksStartTime;
 initializeTaskReminders();
 renderToday();
 renderTasks();
+renderOverview();
 renderConditions();
 renderStatus();
 renderLoop();
