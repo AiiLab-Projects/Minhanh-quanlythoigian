@@ -72,6 +72,7 @@ function renderStats() {
   $("#incomplete-count").textContent = String(incomplete);
   $("#progress-percent").textContent = `${percent}%`;
   $("#progress-ring").style.setProperty("--progress", `${percent * 3.6}deg`);
+  $("#progress-ring").setAttribute("aria-valuenow", String(percent));
   $("#schedule-count").textContent = `${total} công việc`;
 }
 
@@ -145,6 +146,15 @@ function clearErrors() {
   $("#task-name").classList.remove("invalid");
   $("#start-time").classList.remove("invalid");
   $("#end-time").classList.remove("invalid");
+  $("#start-time").removeAttribute("aria-invalid");
+  $("#end-time").removeAttribute("aria-invalid");
+}
+
+function timeToMinutes(time) {
+  if (!/^\d{2}:\d{2}$/.test(time)) return null;
+  const [hours, minutes] = time.split(":").map(Number);
+  if (hours > 23 || minutes > 59) return null;
+  return (hours * 60) + minutes;
 }
 
 function resetForm() {
@@ -204,6 +214,40 @@ function showToast(message) {
 
 $("#today-date").textContent = formatToday();
 
+document.querySelectorAll(".suggestion-button").forEach((button) => {
+  button.addEventListener("click", () => {
+    $("#task-name").value = button.dataset.taskName || "";
+    $("#task-name").focus();
+  });
+});
+
+$("#start-app").addEventListener("click", () => {
+  $("#landing-page").classList.add("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+$("#go-home").addEventListener("click", () => {
+  $("#landing-page").classList.remove("hidden");
+  window.scrollTo({ top: 0, behavior: "smooth" });
+});
+
+const helpDialog = $("#help-dialog");
+
+$("#open-help").addEventListener("click", () => {
+  if (typeof helpDialog.showModal === "function") {
+    helpDialog.showModal();
+  } else {
+    helpDialog.setAttribute("open", "");
+  }
+});
+
+$("#close-help").addEventListener("click", () => helpDialog.close());
+$("#confirm-help").addEventListener("click", () => helpDialog.close());
+
+helpDialog.addEventListener("click", (event) => {
+  if (event.target === helpDialog) helpDialog.close();
+});
+
 $("#task-form").addEventListener("submit", (event) => {
   event.preventDefault();
   clearErrors();
@@ -223,14 +267,22 @@ $("#task-form").addEventListener("submit", (event) => {
     $("#time-error").textContent = "Vui lòng chọn giờ bắt đầu và giờ kết thúc.";
     $("#start-time").classList.add("invalid");
     $("#end-time").classList.add("invalid");
+    $("#start-time").setAttribute("aria-invalid", "true");
+    $("#end-time").setAttribute("aria-invalid", "true");
     valid = false;
-  } else if (end <= start) {
-    $("#time-error").textContent = "Giờ kết thúc phải sau giờ bắt đầu.";
+  } else if (timeToMinutes(end) <= timeToMinutes(start)) {
+    $("#time-error").textContent = "Giờ kết thúc phải sau giờ bắt đầu trong cùng ngày.";
     $("#start-time").classList.add("invalid");
     $("#end-time").classList.add("invalid");
+    $("#start-time").setAttribute("aria-invalid", "true");
+    $("#end-time").setAttribute("aria-invalid", "true");
+    showToast("Giờ kết thúc không hợp lệ.");
     valid = false;
   }
-  if (!valid) return;
+  if (!valid) {
+    $("#end-time").focus();
+    return;
+  }
 
   const id = $("#task-id").value;
   if (id) {

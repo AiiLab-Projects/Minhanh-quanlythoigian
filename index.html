@@ -12,13 +12,72 @@
     <script src="app.js" defer></script>
   </head>
   <body>
+    <section class="landing-page" id="landing-page" aria-labelledby="welcome-title">
+      <div class="landing-decoration landing-decoration-one" aria-hidden="true"></div>
+      <div class="landing-decoration landing-decoration-two" aria-hidden="true"></div>
+      <header class="landing-header">
+        <a class="brand" href="#" aria-label="Trang chủ - Quản lý thời gian">
+          <span class="brand-logo" aria-hidden="true">
+            <span class="brand-clock-hand"></span>
+          </span>
+          <span class="brand-name">QUẢN LÝ THỜI GIAN</span>
+        </a>
+      </header>
+      <div class="landing-content">
+        <div class="welcome-badge"><span></span>Quản lý một ngày hiệu quả</div>
+        <h2 id="welcome-title">Chào mừng đến với<br />Thời gian của bạn</h2>
+        <p>Lập kế hoạch, theo dõi tiến độ và hoàn thành công việc trong ngày một cách dễ dàng, tập trung và khoa học.</p>
+        <button type="button" class="start-button" id="start-app">Bắt đầu <span aria-hidden="true">→</span></button>
+      </div>
+      <div class="landing-visual" aria-hidden="true">
+        <div class="clock-face">
+          <span class="clock-mark mark-one"></span>
+          <span class="clock-mark mark-two"></span>
+          <span class="clock-mark mark-three"></span>
+          <span class="clock-mark mark-four"></span>
+          <span class="clock-hand clock-hour"></span>
+          <span class="clock-hand clock-minute"></span>
+          <span class="clock-center"></span>
+        </div>
+        <div class="floating-card floating-card-top">
+          <span class="floating-check">✓</span>
+          <div><strong>Đúng giờ</strong><small>Lịch trình gọn gàng</small></div>
+        </div>
+        <div class="floating-card floating-card-bottom">
+          <span class="floating-dot"></span>
+          <div><strong>Tiến độ hôm nay</strong><small>Hoàn thành từng bước</small></div>
+        </div>
+      </div>
+    </section>
+
     <main class="app">
+      <div class="app-decoration app-decoration-circle-one" aria-hidden="true"></div>
+      <div class="app-decoration app-decoration-circle-two" aria-hidden="true"></div>
+      <div class="app-decoration app-decoration-ring" aria-hidden="true"></div>
+      <div class="app-decoration app-decoration-diamond-one" aria-hidden="true"></div>
+      <div class="app-decoration app-decoration-diamond-two" aria-hidden="true"></div>
+      <span class="app-decoration app-decoration-star-one" aria-hidden="true">✦</span>
+      <span class="app-decoration app-decoration-star-two" aria-hidden="true">✦</span>
+      <span class="app-decoration app-decoration-dot-one" aria-hidden="true"></span>
+      <span class="app-decoration app-decoration-dot-two" aria-hidden="true"></span>
+      <span class="app-decoration app-decoration-dot-three" aria-hidden="true"></span>
       <header class="topbar">
-        <div>
+        <div class="title-block">
           <p class="eyebrow">Lịch trình trong ngày</p>
-          <h1>QUẢN LÝ THỜI GIAN MỘT NGÀY</h1>
+          <div class="title-row">
+            <h1>QUẢN LÝ THỜI GIAN MỘT NGÀY</h1>
+            <div class="help-decoration">
+              <span class="shape shape-circle" aria-hidden="true"></span>
+              <span class="shape shape-diamond" aria-hidden="true"></span>
+              <span class="shape shape-star" aria-hidden="true">✦</span>
+              <span class="shape shape-ring" aria-hidden="true"></span>
+              <span class="shape shape-dot" aria-hidden="true"></span>
+              <button type="button" class="help-button" id="open-help" aria-label="Hướng dẫn sử dụng" title="Hướng dẫn sử dụng">?</button>
+            </div>
+          </div>
         </div>
         <div class="today">
+          <button type="button" class="home-button" id="go-home">← Trang chủ</button>
           <span>Hôm nay</span>
           <strong id="today-date"></strong>
         </div>
@@ -38,7 +97,7 @@
           <div><strong id="incomplete-count">0</strong><span>Chưa hoàn thành</span></div>
         </article>
         <article class="stat-card stat-progress">
-          <div class="progress-ring" id="progress-ring" style="--progress: 0%">
+          <div class="progress-ring" id="progress-ring" role="progressbar" aria-label="Tiến độ hôm nay" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="--progress: 0deg">
             <strong id="progress-percent">0%</strong>
           </div>
           <div><span>Tiến độ hôm nay</span></div>
@@ -50,7 +109,10 @@
           <div class="panel-heading">
             <div>
               <p class="eyebrow" id="form-eyebrow">Công việc mới</p>
-              <h2 id="form-title">Thêm công việc</h2>
+              <div class="panel-title-with-animal">
+                <h2 id="form-title">Thêm công việc</h2>
+                <span class="animal-decoration animal-left" aria-label="Linh vật mèo" role="img">🐱</span>
+              </div>
             </div>
           </div>
 
@@ -58,7 +120,12 @@
             <input type="hidden" id="task-id" />
             <label>
               <span>Tên công việc</span>
-              <input id="task-name" type="text" maxlength="100" placeholder="Ví dụ: Học tiếng Anh" required />
+              <input id="task-name" type="text" maxlength="100" placeholder="Ví dụ: Học bài" required />
+              <div class="task-suggestions" aria-label="Gợi ý công việc">
+                <button type="button" class="suggestion-button" data-task-name="Học bài">Học bài</button>
+                <button type="button" class="suggestion-button" data-task-name="Tập thể dục">Tập thể dục</button>
+                <button type="button" class="suggestion-button" data-task-name="Làm việc">Làm việc</button>
+              </div>
               <small class="field-error" id="name-error"></small>
             </label>
             <div class="time-fields">
@@ -87,7 +154,10 @@
           <div class="panel-heading schedule-heading">
             <div>
               <p class="eyebrow">Lịch trình</p>
-              <h2 id="schedule-title">Công việc trong ngày</h2>
+              <div class="panel-title-with-animal schedule-title-with-animal">
+                <h2 id="schedule-title">Công việc trong ngày</h2>
+                <span class="animal-decoration animal-center" aria-label="Linh vật thỏ" role="img">🐰</span>
+              </div>
             </div>
             <span class="task-badge" id="schedule-count">0 công việc</span>
           </div>
@@ -97,5 +167,30 @@
     </main>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <dialog class="help-dialog" id="help-dialog" aria-labelledby="help-title">
+      <div class="help-dialog-heading">
+        <div>
+          <p class="eyebrow">Trợ giúp</p>
+          <h2 id="help-title">Hướng dẫn sử dụng</h2>
+        </div>
+        <button type="button" class="help-close" id="close-help" aria-label="Đóng hướng dẫn">×</button>
+      </div>
+      <div class="help-steps">
+        <article class="help-card">
+          <span class="help-animal" aria-hidden="true">🐼</span>
+          <div><strong>Thêm công việc</strong><p>Nhập tên, giờ bắt đầu, giờ kết thúc và ghi chú, sau đó bấm “Thêm công việc”.</p></div>
+        </article>
+        <article class="help-card">
+          <span class="help-animal" aria-hidden="true">🐸</span>
+          <div><strong>Hoàn thành</strong><p>Bấm vòng tròn bên cạnh công việc để đánh dấu hoàn thành hoặc bỏ đánh dấu.</p></div>
+        </article>
+        <article class="help-card">
+          <span class="help-animal" aria-hidden="true">🐧</span>
+          <div><strong>Sửa hoặc xóa</strong><p>Dùng nút “Sửa” hoặc “Xóa” ở từng công việc trong lịch trình.</p></div>
+        </article>
+      </div>
+      <button type="button" class="primary-button help-confirm" id="confirm-help">Đã hiểu</button>
+    </dialog>
   </body>
 </html>
